@@ -2083,7 +2083,18 @@ function adSettings(d) {
     reviewCap: h('input', { class: 'field', id: 'ss5', type: 'number', min: 20, max: 500, value: s.reviewCap || 150 })
   };
   var btn = h('button', { class: 'btn blue', type: 'submit' }, '保存する');
-  return h('form', { class: 'card col', style: 'max-width:600px', onsubmit: function (e) {
+  var seedBtn = h('button', { class: 'btn', onclick: function () {
+    seedBtn.disabled = true; seedBtn.textContent = '読みこみ中…';
+    fetch('seed.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('教材ファイル（seed.json）が見つかりません。'); return r.json(); })
+      .then(function (seed) { return call('adminImportSeed', { token: S.admin, seed: seed }); })
+      .then(function (r) { seedBtn.disabled = false; seedBtn.textContent = '教材データを最新にする'; toast(r.added ? '新しい教材を ' + r.added + ' 件追加しました' : '新しい教材はありませんでした（すべて追加ずみです）'); })
+      .catch(function (err) { seedBtn.disabled = false; seedBtn.textContent = '教材データを最新にする'; toast(err.message, true); });
+  } }, '教材データを最新にする');
+  var seedCard = h('div', { class: 'card col', style: 'max-width:600px' },
+    h('b', { class: 'dg', style: 'font-size:18px' }, '教材データ'),
+    h('div', { class: 'sub small' }, 'サイトに用意された新しい英単語・多読の本などを、スプレッドシートに追加します。すでにある教材（同じID）は上書きしません。'),
+    seedBtn);
+  return h('div', { class: 'col', style: 'gap:14px' }, seedCard, h('form', { class: 'card col', style: 'max-width:600px', onsubmit: function (e) {
     e.preventDefault(); btn.disabled = true;
     var obj = {}; Object.keys(f).forEach(function (k) { obj[k] = f[k].value; });
     call('adminSaveSettings', { token: S.admin, settings: obj }).then(function () { toast('保存しました'); adminHome('settings'); }).catch(function (err) { btn.disabled = false; toast(err.message, true); });
@@ -2094,7 +2105,7 @@ function adSettings(d) {
     h('label', { class: 'lb', for: 'ss3' }, '目標定着率（忘却曲線）'), f.retention,
     h('div', { class: 'sub small' }, '次の復習で「思い出せる確率」がこの値まで下がったタイミングで出題します。高くするほど復習が増えます。'),
     h('label', { class: 'lb', for: 'ss4' }, '1日の新しい単語の上限（範囲ごと）'), f.newPerDay,
-    h('label', { class: 'lb', for: 'ss5' }, '1日の復習の上限'), f.reviewCap, btn);
+    h('label', { class: 'lb', for: 'ss5' }, '1日の復習の上限'), f.reviewCap, btn));
 }
 
 /* ----- マイ単語：先生が生徒ごとに単語を登録する ----- */
