@@ -113,6 +113,36 @@ table.t tr.click:hover td{background:#FFF3DD}
 .spin{width:40px;height:40px;border:5px solid var(--sky);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;margin:40px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.word{font-size:44px}}
+
+/* ログイン画面右上のロゴ */
+.ysalogo{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:min(32vw,132px);height:auto;background:#fff;border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:2px 4px;z-index:2}
+
+/* 1問ごとの時間制限 */
+.qtimer{display:flex;align-items:center;gap:8px}
+.qtimer .qbar{flex:1;height:10px;border:2px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.qtimer .qbar i{display:block;height:100%;width:100%;background:var(--blue);border-radius:99px}
+.qtimer b{min-width:24px;text-align:right;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:18px}
+.qtimer.hurry .qbar i{background:#FF5C5C}
+.qtimer.hurry b{color:#E03A3A;animation:qpulse .5s ease-in-out infinite alternate}
+.qtimer.stopped{opacity:.45}
+.qtimer.over .qbar i{width:0}
+@keyframes qpulse{to{transform:scale(1.25)}}
+/* レベルアップ演出 */
+.lvfx{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(29,27,58,.78);animation:lvin .25s ease-out;overflow:hidden;cursor:pointer}
+.lvfx.out{opacity:0;transition:opacity .3s}
+.lvrays{position:absolute;width:160vmax;height:160vmax;background:repeating-conic-gradient(from 0deg,rgba(255,181,71,.35) 0deg 10deg,transparent 10deg 24deg);animation:lvspin 8s linear infinite;border-radius:50%;-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%);mask:radial-gradient(circle,#000 10%,transparent 60%)}
+.lvcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 28px;background:var(--cream);border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink);animation:lvpop .55s cubic-bezier(.2,1.6,.4,1)}
+.lvhop{animation:lvhop .9s ease-in-out .3s 2}
+.lvtitle{font-family:"Dela Gothic One",sans-serif;font-size:40px;line-height:1;color:var(--orange);-webkit-text-stroke:1.5px var(--ink);letter-spacing:1px;animation:lvglow 1s ease-in-out infinite alternate}
+.lvnum{font-weight:800;font-size:20px}.lvnum b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:28px;color:var(--blue)}.lvnum span{color:#8A88A8}
+.lvevo{margin-top:4px;padding:6px 12px;background:var(--gold);border:2px solid var(--ink);border-radius:99px;font-weight:800}
+.lvtap{font-size:12px;color:#8A88A8;font-weight:700;margin-top:2px}
+@keyframes lvin{from{opacity:0}}
+@keyframes lvspin{to{transform:rotate(360deg)}}
+@keyframes lvpop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0)}}
+@keyframes lvhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px) scale(1.06)}60%{transform:translateY(0) scale(.96,1.04)}}
+@keyframes lvglow{to{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.lvrays,.lvhop,.lvtitle,.lvcard,.qtimer.hurry b{animation:none}}
 </style>
 </head>
 <body>
@@ -120,6 +150,7 @@ table.t tr.click:hover td{background:#FFF3DD}
 <script>window.YSA_API = "https://script.google.com/macros/s/AKfycbyunRy8ZILpx7DLmMNS3uRMqUyAa5p7LBP25ZxhY50S24K-mUE9Uwt9f4FDAGeVQKjD/exec";</script>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
+var YSA_LOGO = "data:image/webp;base64,UklGRmoOAABXRUJQVlA4IF4OAADQRQCdASosAWgAPjEWikKiISEVKj4UIAMEtB2BQ4AMnfDX4B+N3dacu77+Kv7gf675kLi/aPv//T/+n/o+uKQn0+/ov7X+4P+D+c39a/tX5K/Mn7TfcA/Rb/O/cP3MvMF/Sv77/nf8l+//zM/4D1M+gB/Ff7V/8ewY/dL2AP5t/yPSw/8/+T+EX9mP/H/rPaB/6H5/9wBwFP43fErxh+38rJunNnvrR9c+XT8Gfab4p8AL8N/mf+L/Kbi9gAfVz7o/hHmNYH/6N/xPyq5rWgB+if976V/9H/ifyR9vX5n/fv+h/iPgI/lH9N/4P909pX2Bfs77FH6lf+0ZAAWrALfsrKyl0RJjV+1OaZFueu8Np12pW3+Q1dSqa+2xVNUKYJI7XbHoWRKue8qGk+BM/Dc8rSP1rLarLGUTsLmnWtAga+yNYfUyjB5TByZ8/z9oQmlB6IfZIX9YgIcdwm0FCA35fyat7v2/FgS8jmqQapaQ2FSFGFVNqbCizVkkVM9EvG/HxMJgGzirbeXojWDw71IyzuvjaMa0Hqbbl9hmuWSp7/tpX5yjEm9658KhAS/XfgugzTtjMNYlZGiQaMNXEgoM2puKPh0S1GA/qe7DxCDfeXMQpPqmo4nNc3G6zWPr4bzsDoDyke2k+JtglEazCWaXeRKIJe0IvVQE+T4Qtf+38C422ba6dzs34LpWGEXmdiN+avO9xN460nn/nCnZ4MOYb7k4liYnnM7TU2riFEHQzD6tv7dQjoAA/vpBR+wuyHwvInriVnP5rUgLs/Y4Ylyr4wTLxP6VfhPahS9Y8H84+GLMC/PXiyGjcMGHfY+B0dwV+o32B0IX/piaOeUogq31AMIK6nphviYPWuUhXadC7ThQzpgiqU58/EvtgLfOcMEJQRbK4fJ1mqDdge4/HnWEzW/+E4HZIvkkjVUIvxgdt89BoR75Di1nAXBLtN/gS2MPt8CgkZLi1A6tp3DfihOejhwIeRvw/HLGsLjPfMBoS+/v4pXeIU2GcovMEEvea8100clfyafHCuVgZbwahUfYoN9hYkT3zslg9SfaNZdmEbMyzBup43p54G23vGSmrq9eLsPZUpFq/cp930/8QfdLfIUB+gD/HgoPFWmbGKJLew/aqMGj2U3trYlDZP0IfE+yqiv3bzdkb1uwvbRxvgWw+V7mgo4ZD37fNAVBaynuFecYR50zQqvLcQUmD234IUV7FxmB7Hg/w54cNVgPbXepAwXAU1lAA5149BKp2t2jvmCPDGX6lznvqqGuc89x4IVejsDRY8DSp8/yVZ9BduvIRwkPUMTwLpBrOxAkR7BYDmewrSEvLF3GXD6Zbf5ca1PlPjPIGRNXr7UdZVoXxaoc9mJES87sPAAIUu3B3pDATA5n4YoM4EwtalIRZ0KvzxEfmFe9sfq/Tqdnh4DNKSna/dcRdZBoU6CssgYYdx2rpqM3jNSSMP65GEdTsywDN1CuIFP/0QuY7oWP6EEoAjWbQkQQeorobQZf2f8R0s3klmBnAO1BJXZNht/wWXNV+KACjmQSoN/7qs8ENYwdIIhglCLnoGJSkRFp74lo/s13WMwYUB7E0Tn4SURM/OHDGlxVusaS/5uKEm6QKXAiGlfHjXe9iEJrlkeVsf18OZi1GlFt/XdsF2RnAivCH+3udMQUORdfrlHh+zJJXhvs/swd/DXy3ntSazrAKoDIhFwkMDs0HIG7FMmBx3El19lSYkOiY9KH04XJFQnyvp7rgiYwcg4DdM6KpdUfViq51pRo2MwRLijZHBgP17TgW83ty4bFV7JN2mB1G5vIrApYShLOj9WQj660NRtsJf0vIQLgKunnPvim4ifqf66U2dFT6jUsqPvR2CH0IVMcjseS5GegI6r/i6c1Z++7rFrn/iv1v+s94Z2KMofEz3Fxiks6kyi/8LtGG2e3TprW4jvygdqETv6vv8s3xfTJje0h4k58QNKww5XYb2hUEpsyjFRcMfXX+/7djgRp5pH9DdWL1Qdpjnrt5n9W7P/4C4wJgEkgTyhMfzz3U48L8bLlUF9IXJUCzkOSBwtxFZQl+l8BrN5iFj9jlnr7VIXUTxDGOJ32yjHjCkSaSThO4OIzYkWuJfYP9V77GL97XTs2KROMPBso5WjznQwD6ZijCexMRDAO8pd1oJ6t1IbMWNl2gvyFjf9+PT0seU8JOsrN5vGssoFwI7CzV7bV8s3sygEKhFSLiPqvJTcCcrCqv3J55XSPXsA8BjDwbJv3mVNeEr9iwX0pC9G/bXKaBoDPNB/fJB0KF6Eyvy/RkXJK9pcAv12cQXVh7jBIJMVoZ99hWg8VJ5/gsdK5rCwWTUkZlq/p7up3r+ntutAF/ynwJjt9OqRVBlz5/tvTLK4oVmkeA1P95FJSyz9P5qHNWXCphg7u7/U6X+8p0WpymzfmBHYSuOkrtC7lMUxrzwzfPJxQX1Opi5ao/WclJmsKF2kjRXRb2hGkVzIqMd59PxKtzVd3PooFW8g4r6yh6CmPMYum1G0l5tD+dEKTFal8le1UwctHQlXfIoPqsuarBWAJQuJNbE+GI/FVHZphzRmS2ZvMVVht/usINusUjjkcMl2z2A03G9vLLfIaUKfzt/v96aDNDqHi84eUuBMBQkcZHS/3osdU3P5iW4lImW3kVcs8qKkqA1Dd/uyDg/f9h8QyhefQljceXm+hpGvKefnkydx5iEcBYSHURPVVSeGeYxHZqw3+DSw3ThxlGrU62327KXXhPpLnv9PSXypJAE+QwNqP/yaeSZpkdbeoVWO/pNTZc1JLaNW/meQYva14TUt0LwJRHNn3PnfsvCLQbeoSPjxzdt5JDx5omhTxSThvQYTQE5+AKI02FqpNG//iZl3HxAn/dVOzCMKLb3K0Ub6u6vvJR9UvOk6RCljMDtUi7dlELRg2VUT+gnAfOmbgkV98InbdDbOA1D3U/hjrC8qlC6sUS8pmr8/QsPaytStABQF2sMQoZea26WdQUCAjoAL5+dYiv3kBQzCPtnN4RpdRyGMURggJmuuDH/IKb2m3jCMsewFMECK9R+2I2cJLEhqvPj6wJ4VdVpqCCMCsTD70NQKxERwKw//hKYan4wJEhWd5oHlMIXZBCtG9l1boojxOAjeKZ3CNxZBypubtjrKbVfeeYdA7PcCE9f77DAtQ/esJHpCijV58KwwESKzASqfNcfxOJMLAa/MMceU5botC1Kh9X+DajiqOKOi0PjkQlyl55L8ToLit4iDD1jnO1yu03V2jahrd4u4FihjmmoN+SGPK2+LAq3Aqdsum+rcAePeP5n6MtWSk8buN3Z/hS7xOdbvJt1ZAEhY4EnB7TzKpOtOYHSioVO92Tsn54kBg7KWzguPXwVk8txCE5S+JsyNK1rNVWnkX9BOwHvco2Rbdz7tyX+zs1n+8zINAx7xr9cfCzDdAtdw0BKNVeTnuWFKSOwYlNf3DSM2A47vfnFxl+ftzbzsyMKo3U1UELkDOhCM02q+/aHqh0KzUffVklu0C8Ao44oA2UzI0H4i+Mq5Af6dcxDtBVo5JOFI07qKjrE864kqrX+JQq+D1LWyf/xXBZNqq9ADUNYfoWeTgeBBNNZWXyxWXx0qZntVTAQZ8MqF+1L4hyWEqW06FYtf6Gkx96W2SFzAA5/nn84eHH/nn4mD/W3OXTp/rxfB5joQhGSwqKl7bHIonBv4JeP/kzRRNGrglTS0NRU//55Dj42arD3UZlr/4WbyDTnHP0JckizyL2u5hose/Lp+nwQOxL2H1lc2rHBmKKYRuzpsmPMU9gmx2fVFs7iGnwPk6ZG9LEuE1j1b8vYOrMc8+okgnhgrxIkCKTAQ0DL/egpLqx/uBSK/66UD98f4tC1wuRf/fJJm6VfKZFDN0VCwgdItoEJl5xefg34YVkOWRpLNKcJ+dZCiRYmVC/ggv/BN4edB3EMoQKttwoengBgX6CVOzXmc5P0I4WYKyj//J+ZSTYG5sXMNKM7yhutqfqL7qRQR19wWd239iHgb1VW8Hc8UM/sNycWd2/8h6J2IPukSawFpuUoFsQeEmaeA/LlDxoSoLBSvmau+UOKp72EsUYanrDsIqW0QElFHx/OYKB7azDXOdW8W+Q/IieD/uTqrcJB8+81ZFzTzzciO4HSjKacrxXe8wuKxLFh+g52MXoialxFXsTuVAnuZ84p0yClzfswRCEKXv37PpikGhFmthbNv/30T68xpuLNF5VXCWgrdA5l1nTefCjrsGkNS1wfaMPCZQwd3d6Q6Ib5SEi1LS4ycNUiobWgCpsLKZOSXTLgjbfqlwx0Vh7Y2NDOJ89S7Ckfr3dIj9K2deNLcLgkvkLpFsUt3BpF2whEVSF6A8TA5iKccX6qDGAMXND5X4K9SA5CZk4tfoS7OInEdYTZR8xdANm6IIpeS6F9n70dgo5VrVaEa/nT8h+PmbGmbwGAVuKeLLrVAy7TB/Yf33TOTBXCiTxbqiTuvvbe1PLhIcZX7FQ+liFG/glsldBcnTJ/oMfPyZJL11XjltrsZ9joHBYTkzJUgIMZ060vMO/WB339cvQKqfWfgD+srfnWRAbUpPompCnvzDIFZ0O0aU2mJ2LeSDlG9VL2LFpwiZutY7X8vA1jTPw3UlRe++RX/YR7M235194JVugKn0fibIqqUnCKPaC1rOibRzoUDJA/NEpRF2XekOLHwH6JHRaqN0sa9q9fCuEeF00kVKAWILt0WM+/xepzFKF15vPPVvsAxW5etueazSvTsPlpfFY5VKG7x+ytcPvzQqCSUNh/DAJexaatl7eEOkrezcYewsJEuduY8Tazs+MhaMoX/coYPB3ONsiQHGD9nEGyuJM4iCwK5SopIpUWvXApd0GoDVh5w2/BYa+h5jZNp7j/lsHqAAAABi8AAAAAAAAAAAAAA=";
 /* ===== 基本ツール ===== */
 var app = document.getElementById('app');
 var S = { token: null, admin: null, student: null, settings: {}, srs: {}, content: null, assignments: [], week: {}, pending: { xp: 0, coins: 0, logs: [], decks: {} }, sound: true };
@@ -238,18 +269,64 @@ function loadVoices() {
   } catch (e) { }
 }
 try { if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } } catch (e) { }
+/* iPhone/iPad 対策
+   ・最初のタップで「無音の音声」を流しておくと、マナーモードでも読み上げ・効果音が鳴る
+   ・最初のタップの中で一度 speak しておくと、その後の自動読み上げが許可される
+   ・選んだ声が端末に入っていない等で鳴らなかったら、標準の声でもう一度読む */
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+var unlockAudio = null, ttsUnlocked = false, badVoices = {};
+function unlockSound() {
+  try {
+    if (!unlockAudio) {
+      unlockAudio = document.createElement('audio');
+      unlockAudio.setAttribute('x-webkit-airplay', 'deny');
+      unlockAudio.preload = 'auto'; unlockAudio.loop = true; unlockAudio.src = SILENT;
+    }
+    if (unlockAudio.paused && document.visibilityState !== 'hidden') { var pr = unlockAudio.play(); if (pr && pr.catch) pr.catch(function () { }); }
+  } catch (e) { }
+  try {
+    if (!ttsUnlocked && window.speechSynthesis) {
+      var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'en-US';
+      speechSynthesis.speak(u); ttsUnlocked = true;
+    }
+  } catch (e) { }
+  try { if (AC && AC.state === 'suspended') AC.resume(); } catch (e) { }
+}
+['touchend', 'pointerdown', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockSound, true); });
+document.addEventListener('visibilitychange', function () {
+  try { if (unlockAudio) { if (document.visibilityState === 'hidden') unlockAudio.pause(); } } catch (e) { }
+});
 function speak(text, lang) {
   try {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || !text) return;
     if (!TTS.voice) loadVoices();
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    if (TTS.voice) u.voice = TTS.voice;
-    u.lang = TTS.voice ? TTS.voice.lang : (lang || 'en-US');
-    u.rate = Number(store('rate')) || 0.95;
-    u.pitch = 1;
-    speechSynthesis.speak(u);
+    var ss = speechSynthesis;
+    var busy = ss.speaking || ss.pending;
+    if (busy) ss.cancel();
+    if (ss.paused) ss.resume();
+    var go = function () { sayWith(text, lang, TTS.voice && !badVoices[TTS.voice.name] ? TTS.voice : null, true); };
+    // Safari は cancel 直後の speak を取りこぼすことがあるので少し待つ
+    if (busy && IOS) setTimeout(go, 80); else go();
   } catch (e) { }
+}
+function sayWith(text, lang, voice, retry) {
+  var u = new SpeechSynthesisUtterance(text);
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang || 'en-US';
+  u.rate = Number(store('rate')) || 0.95;
+  u.pitch = 1; u.volume = 1;
+  var started = false;
+  u.onstart = function () { started = true; };
+  var fallback = function () {
+    if (started || !retry) return;
+    if (voice) badVoices[voice.name] = true;
+    try { speechSynthesis.cancel(); } catch (e) { }
+    setTimeout(function () { sayWith(text, lang, null, false); }, 60);
+  };
+  u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; fallback(); };
+  if (voice && retry) setTimeout(function () { if (!started && !speechSynthesis.speaking) fallback(); }, 1500);
+  speechSynthesis.speak(u);
+  window.__lastUtter = u; // Safari でガベージコレクトされて途中で止まるのを防ぐ
 }
 function confetti() {
   var colors = ['#FF7A1A', '#2F5BFF', '#FFB547', '#7BD389', '#FF8A8A'];
@@ -392,6 +469,7 @@ var DECKS = {
   pre2: { name: '英検準2級', key: 'en', color: '#8FB4FF' },
   pre2plus: { name: '準2級プラス', key: 'en', color: '#C7A6FF' },
   eiken2: { name: '英検2級', key: 'en', color: '#FF8A8A' },
+  my: { name: 'マイ単語', key: 'en', color: '#FFD54A' },
   core: { name: 'コアイメージ', key: 'core', color: '#FFB547' },
   kobun: { name: '古文単語', key: 'kobun', color: '#E9D3A6' }
 };
@@ -436,8 +514,28 @@ function gain(xp, coins, log) {
   S.student.coins += c; S.pending.coins += c;
   if (log) S.pending.logs.push(log);
   var after = levelInfo(S.student.xp).lv;
-  if (after > before) { beep('up'); toast('レベルアップ！ Lv.' + after); if (stageOf(after) > stageOf(before)) setTimeout(function () { toast('キャラが進化した！ → ' + STAGE_NAME[stageOf(after)]); }, 900); }
+  if (after > before) { beep('up'); levelUpFx(after, stageOf(after) > stageOf(before) ? STAGE_NAME[stageOf(after)] : null); }
   checkBadges();
+}
+/* レベルアップの演出：光の輪・紙吹雪・キャラがジャンプ。タップか3秒で閉じる */
+function levelUpFx(lv, evolved) {
+  try {
+    var old = document.querySelector('.lvfx'); if (old) old.remove();
+    var av = prof().avatar;
+    var box = h('div', { class: 'lvfx', role: 'dialog', 'aria-label': 'レベルアップ', onclick: function () { close(); } },
+      h('div', { class: 'lvrays' }),
+      h('div', { class: 'lvcard' },
+        h('div', { class: 'lvhop' }, owl(av, lv, 120)),
+        h('div', { class: 'lvtitle' }, 'LEVEL UP!'),
+        h('div', { class: 'lvnum' }, 'Lv.' + (lv - 1), h('span', null, ' → '), h('b', null, 'Lv.' + lv)),
+        evolved ? h('div', { class: 'lvevo' }, 'キャラが進化した！ → ' + evolved) : null,
+        h('div', { class: 'lvtap' }, 'タップでとじる')));
+    document.body.appendChild(box);
+    confetti();
+    var closed = false;
+    function close() { if (closed) return; closed = true; box.classList.add('out'); setTimeout(function () { box.remove(); }, 300); }
+    setTimeout(close, evolved ? 4200 : 3000);
+  } catch (e) { toast('レベルアップ！ Lv.' + lv); }
 }
 function markDeck(deck) { S.pending.decks[deck] = true; }
 var saving = null;
@@ -555,6 +653,7 @@ function showVocabMenu() {
   var tab = S.vocabTab || 'eiken';
   function body() {
     if (tab === 'eiken') return h('div', { class: 'col' },
+      itemsOf('my').length ? deckCard('my', null, 'マイ単語', DECKS.my.color, '先生があなたのために選んだ単語（' + itemsOf('my').length + '語）。英検のクエストにも混ざって出ます') : null,
       deckCard('eiken3', null, '英検3級', DECKS.eiken3.color, '中学卒業レベル'),
       deckCard('pre2', null, '英検準2級', DECKS.pre2.color, '高校中級レベル'),
       deckCard('pre2plus', null, '英検準2級プラス', DECKS.pre2plus.color, '準2級と2級の間'),
@@ -580,6 +679,11 @@ function showVocabMenu() {
     h('div', { class: 'sub small' }, '日本語→英語の入力問題'),
     h('div', { class: 'tabs' }, [['off', 'なし'], ['normal', 'ときどき'], ['more', '多め']].map(function (m) {
       return h('button', { class: mode === m[0] ? 'on' : '', onclick: function () { p.typeMode = m[0]; flush(true); showVocabMenu(); } }, m[1]);
+    })),
+    h('div', { class: 'sub small' }, '1問ごとの時間制限（4択10秒・入力20秒）'),
+    h('div', { class: 'tabs' }, [['on', 'あり'], ['off', 'なし']].map(function (m) {
+      var cur = p.timer === 'off' ? 'off' : 'on';
+      return h('button', { class: cur === m[0] ? 'on' : '', onclick: function () { p.timer = m[0]; flush(true); showVocabMenu(); } }, m[1]);
     })),
     h('button', { class: 'btn blue', onclick: showWordTestSetup }, '単語テスト（日本語→英語）'));
   mount(h('div', { class: 'screen' }, topbar('英単語'), top, tabs, holder), nav('study'));
@@ -632,6 +736,8 @@ var ROUND = 20;
 function startSession(opt) {
   var now = Date.now();
   var subs = opt.subs; // ['eiken3'] / ['kobun'] / ['core'] / null=全部
+  // 先生が登録したマイ単語は、英検のクエストにも混ぜて出す
+  if (subs && subs.indexOf('my') < 0 && itemsOf('my').length && subs.some(function (x) { return DECKS[x] && DECKS[x].key === 'en'; })) subs = ['my'].concat(subs);
   var cat = opt.cat || null;
   var pool = Object.keys(MAP).filter(function (id) {
     var m = MAP[id];
@@ -659,7 +765,7 @@ function startSession(opt) {
           return ix - iy || (x.no || 0) - (y.no || 0);
         });
       }
-      items.slice(0, Math.min(left, Math.max(0, space - news.length), 10)).forEach(function (it) { news.push({ id: it.id, key: key }); });
+      items.slice(0, Math.min(left, Math.max(0, space - news.length), sub === 'my' && subs.length > 1 ? 5 : 10)).forEach(function (it) { news.push({ id: it.id, key: key }); });
     });
   }
   if (!due.length && !news.length) {
@@ -834,36 +940,78 @@ function showQuiz(it) {
     return b;
   });
   function answer(o, btn) {
+    if (timer) timer.stop();
     var ok = o === qz.answer;
     var ms = Date.now() - t0;
     optBtns.forEach(function (b) { b.disabled = true; if (b.textContent === qz.answer) b.className = 'opt ok'; });
-    if (!ok) btn.className = 'opt ng';
+    if (!ok && btn) btn.className = 'opt ng';
     Q.answered++;
     if (ok) { Q.correct++; Q.combo++; Q.maxCombo = Math.max(Q.maxCombo, Q.combo); beep('ok'); }
     else { Q.combo = 0; beep('ng'); if (Q.wrongIds.indexOf(it.id) < 0) Q.wrongIds.push(it.id); }
     fb.innerHTML = '';
+    if (o === null) fb.appendChild(timeUpNote());
     fb.appendChild(feedback(it, qz, ok, ms));
     setTimeout(function () { fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
   }
   var answerArea = h('div', { class: 'col' }, optBtns);
-  if (qz.type) answerArea = typeBox(qz.answer, function (ok, close) {
+  if (qz.type) answerArea = typeBox(qz.answer, function (ok, close, timedOut) {
+    if (timer) timer.stop();
     var ms = Date.now() - t0;
     Q.answered++;
     if (ok) { Q.correct++; Q.combo++; Q.maxCombo = Math.max(Q.maxCombo, Q.combo); beep('ok'); }
     else { Q.combo = 0; beep('ng'); if (Q.wrongIds.indexOf(it.id) < 0) Q.wrongIds.push(it.id); }
     fb.innerHTML = '';
+    if (timedOut) fb.appendChild(timeUpNote());
     if (close) fb.appendChild(h('div', { class: 'card flat small', style: 'margin-bottom:8px;background:#FFE3B0;font-weight:800' }, 'おしい！つづりを1文字まちがえています'));
     fb.appendChild(feedback(it, qz, ok, ms));
     setTimeout(function () { fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
   });
+  var limit = quizLimit(qz, m);
+  var timer = limit ? quizTimer(limit, function () { if (qz.type) answerArea.giveUp(true); else answer(null, null); }) : null;
   mount(h('div', { class: 'screen', style: m.deck === 'kobun' ? 'background:var(--paper)' : '' },
     sessionHeader(it, label),
+    timer ? timer.el : null,
     h('div', { class: 'card', style: 'padding:22px 16px' }, qz.prompt),
     h('div', { class: 'sub' }, qz.ask),
     answerArea,
     fb));
   if (qz.type) setTimeout(function () { var el = app.querySelector('input.typein'); if (el) el.focus(); }, 80);
   if (qz.auto && m.deck === 'en' && !qz.type) setTimeout(qz.auto, 200);
+  if (timer) timer.start();
+}
+
+/* ----- 1問ごとの時間制限 -----
+   4択：10秒（例文・古文は文を読むので15秒）、入力式：20秒。
+   画面が裏に回っている間は止まる。時間切れは「まちがい」として答えを見せ、その回の最後にもう一度出す。 */
+function quizLimit(qz, m) {
+  if (prof().timer === 'off') return 0;
+  if (qz.type) return 20;
+  if (m.deck === 'kobun' || qz.exJa || qz.say) return 15;
+  return 10;
+}
+function quizTimer(sec, onEnd) {
+  var bar = h('i'), num = h('b', null, String(sec));
+  var el = h('div', { class: 'qtimer', role: 'timer', 'aria-label': '残り時間' }, h('div', { class: 'qbar' }, bar), num);
+  var used = 0, last = 0, iv = null, done = false;
+  function tick() {
+    if (done) return;
+    if (!document.body.contains(el)) { stop(); return; }
+    var now = Date.now();
+    if (document.visibilityState !== 'hidden' && !document.querySelector('.modal')) used += now - last;
+    last = now;
+    var left = Math.max(0, sec * 1000 - used);
+    bar.style.width = (left / (sec * 1000) * 100) + '%';
+    var s = Math.ceil(left / 1000);
+    if (num.textContent !== String(s)) { num.textContent = String(s); if (s <= 3 && s > 0) beep('tick'); }
+    el.className = 'qtimer' + (left <= 3000 ? ' hurry' : '');
+    if (left <= 0) { stop(); el.className = 'qtimer over'; onEnd(); }
+  }
+  function start() { last = Date.now(); iv = setInterval(tick, 100); tick(); }
+  function stop() { done = true; if (iv) clearInterval(iv); iv = null; el.classList.add('stopped'); }
+  return { el: el, start: start, stop: stop };
+}
+function timeUpNote() {
+  return h('div', { class: 'card flat small', style: 'margin-bottom:8px;background:#FFD2D2;font-weight:800' }, '⏰ 時間切れ！ 答えを確認して、もう一度チャレンジしよう');
 }
 
 function feedback(it, qz, ok, ms) {
@@ -940,21 +1088,24 @@ function typePrompt(x) {
 function typeBox(answer, done) {
   var input = h('input', { class: 'field typein', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': '英語で入力', style: 'font-size:22px;font-weight:800;text-align:center;min-height:56px' });
   var finished = false;
-  function submit(giveUp) {
+  function submit(giveUp, timedOut) {
     if (finished) return;
     if (!giveUp && !normAns(input.value)) { input.focus(); return; }
+    // 時間切れでも、入力が合っていれば正解にする
+    if (timedOut && normAns(input.value) && judge(input.value, answer).ok) giveUp = false;
     finished = true;
     var r = giveUp ? { ok: false } : judge(input.value, answer);
     input.disabled = true; btn.disabled = true; skip.disabled = true;
     input.style.background = r.ok ? 'var(--green)' : 'var(--red)';
     if (!r.ok) box.appendChild(h('div', { class: 'center', style: 'font-size:20px;font-weight:800' }, '正解：', h('span', { style: 'font-family:"Dela Gothic One",sans-serif;font-weight:400' }, answer)));
     speak(answer);
-    done(r.ok, !!r.close);
+    done(r.ok, !!r.close, !!timedOut && !r.ok);
   }
   var btn = h('button', { class: 'btn', onclick: function () { submit(false); } }, 'こたえる');
   var skip = h('button', { class: 'btn white plain small', style: 'width:100%', onclick: function () { submit(true); } }, 'わからない');
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(false); } });
   var box = h('div', { class: 'col' }, input, btn, skip);
+  box.giveUp = function () { submit(true, true); };
   return box;
 }
 
@@ -1072,7 +1223,7 @@ function showLogin(msg) {
   var form = h('form', { class: 'card col', style: 'gap:14px;background:var(--cream);box-shadow:6px 6px 0 var(--ink)', onsubmit: function (e) {
     e.preventDefault();
     btn.disabled = true; btn.textContent = 'ログイン中…';
-    call('login', { name: name.value, password: pw.value }).then(function (d) {
+    call('login', { name: name.value, password: pw.value, cv: localCv() }).then(function (d) {
       store('token', d.token); store('name', name.value);
       start(d);
     }).catch(function (err) { btn.disabled = false; btn.textContent = 'ログイン'; toast(err.message, true); });
@@ -1081,7 +1232,8 @@ function showLogin(msg) {
     h('label', { class: 'lb', for: 'pw' }, 'パスワード'), pw,
     btn,
     h('p', { class: 'center sub small', style: 'margin:0' }, 'パスワードを忘れたら先生に伝えてね'));
-  mount(h('div', { style: 'min-height:100vh;background:var(--sky)' }, h('div', { class: 'screen', style: 'justify-content:center;min-height:100vh;padding-bottom:30px' },
+  var logo = window.YSA_LOGO ? h('img', { src: YSA_LOGO, alt: 'YSA', class: 'ysalogo' }) : null;
+  mount(h('div', { style: 'min-height:100vh;background:var(--sky);position:relative' }, logo, h('div', { class: 'screen', style: 'justify-content:center;min-height:100vh;padding-bottom:30px' },
     h('div', { class: 'col center', style: 'align-items:center;gap:8px' },
       brand(220),
       owl({}, 12, 110),
@@ -1092,9 +1244,21 @@ function showLogin(msg) {
     h('button', { class: 'btn small white plain', style: 'align-self:center', onclick: showAdminLogin }, '先生はこちら'))));
 }
 
+/* 教材は端末に保存しておき、版が同じなら送ってもらわない（読み込みを速くする） */
+function localCv() { return store('content') ? (store('cv') || '') : ''; }
 function start(d) {
   S.token = d.token || S.token;
-  S.student = d.student; S.settings = d.settings; S.srs = d.srs || {}; S.content = d.content;
+  var content = d.content;
+  if (content) { try { store('content', JSON.stringify(content)); store('cv', d.cv || ''); } catch (e) { store('content', null); store('cv', null); } }
+  else { try { content = JSON.parse(store('content') || 'null'); } catch (e) { content = null; } }
+  if (!content) { // 端末の保存が消えていたら、もう一度全部もらう
+    store('cv', null); store('content', null);
+    call('resume', { token: S.token, cv: '' }).then(function (d2) { d2.token = S.token; start(d2); }).catch(function (e) { showLogin(e.message); });
+    return;
+  }
+  content.words = content.words.filter(function (w) { return w.deck !== 'my'; }).concat(d.my || []);
+  S.my = d.my || [];
+  S.student = d.student; S.settings = d.settings; S.srs = d.srs || {}; S.content = content;
   S.assignments = d.assignments || []; S.week = d.week || {}; S.today = d.today;
   S.sound = store('sound') !== 'off';
   indexContent();
@@ -1823,7 +1987,7 @@ function adManage(d) {
       h('div', { class: 'row' }, h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'se' }, '英単語のスタート'), eng), h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'sr' }, '多読のスタート'), read)),
       h('div', { class: 'sub small' }, '「生徒が決める」にすると、生徒は最初にレベルチェックを受けて自分で決めます。'), btn),
     h('div', { class: 'card flat scrollx', style: 'padding:0' }, h('table', { class: 't' },
-      h('thead', null, h('tr', null, ['名前', '学年', '状態', 'レベルチェック', '英単語のレベル', '多読のレベル', '', '', ''].map(function (x) { return h('th', null, x); }))),
+      h('thead', null, h('tr', null, ['名前', '学年', '状態', 'レベルチェック', '英単語のレベル', '多読のレベル', '', 'マイ単語', '', ''].map(function (x) { return h('th', null, x); }))),
       h('tbody', null, d.students.map(function (s, idx) {
         var es = engSelect('le' + idx, s.engLevel), rs = readSelect('lr' + idx, s.readLevel);
         return h('tr', null, h('td', { style: 'font-weight:800' }, s.name), h('td', null, s.grade || '—'), h('td', null, s.active ? '利用中' : '停止中'),
@@ -1832,6 +1996,7 @@ function adManage(d) {
           h('td', null, h('button', { class: 'btn small plain', onclick: function () {
             call('adminSetLevels', { token: S.admin, id: s.id, eng: es.value, read: rs.value }).then(function () { toast(s.name + ' さんのレベルを保存しました（次にログインしたときに反映）'); }).catch(function (e) { toast(e.message, true); });
           } }, 'レベル保存')),
+          h('td', null, h('button', { class: 'btn small white', style: 'white-space:nowrap', onclick: function () { adMyWords(s); } }, 'マイ単語 ' + (s.my || 0) + '語')),
           h('td', null, h('button', { class: 'btn small white plain', onclick: function () {
             ask(s.name + ' さんの新しいパスワード（4文字以上）', 'リセット', String(Math.floor(1000 + Math.random() * 9000))).then(function (np) {
               if (!np) return;
@@ -1931,6 +2096,58 @@ function adSettings(d) {
     h('label', { class: 'lb', for: 'ss4' }, '1日の新しい単語の上限（範囲ごと）'), f.newPerDay,
     h('label', { class: 'lb', for: 'ss5' }, '1日の復習の上限'), f.reviewCap, btn);
 }
+
+/* ----- マイ単語：先生が生徒ごとに単語を登録する ----- */
+function adMyWords(s) {
+  var box = h('div', { class: 'col' }, h('div', { class: 'spin' }));
+  var close = modal(box, function () { adminRender('manage'); });
+  var list = [];
+  var ta = h('textarea', { class: 'field', id: 'mwt', rows: 6, placeholder: 'apple\nborrow / 借りる\nsuggest / 提案する / I suggest a new plan. / 新しい計画を提案します。', style: 'min-height:130px;font-size:16px;line-height:1.5' });
+  var btn = h('button', { class: 'btn blue' }, '登録する');
+  var listBox = h('div', { class: 'list' });
+  function drawList() {
+    listBox.innerHTML = '';
+    if (!list.length) { listBox.appendChild(h('div', { class: 'sub small' }, 'まだ登録されていません。')); return; }
+    list.slice().reverse().forEach(function (w) {
+      listBox.appendChild(h('div', { class: 'item small' },
+        h('b', { style: 'min-width:110px' }, w.w),
+        h('span', { class: 'grow' }, w.m, w.en ? h('div', { class: 'sub' }, w.en) : null),
+        h('span', { class: 'sub', style: 'white-space:nowrap' }, w.added || ''),
+        h('button', { class: 'btn small white plain', 'aria-label': w.w + ' を削除', onclick: function () {
+          ask('「' + w.w + '」を ' + s.name + ' さんのマイ単語から消しますか？（覚えた記録も使われなくなります）', '消す').then(function (ok) {
+            if (!ok) return;
+            call('adminDeleteMyWord', { token: S.admin, id: s.id, wid: w.id }).then(function (r) { list = r.list; s.my = list.length; drawList(); }).catch(function (e) { toast(e.message, true); });
+          });
+        } }, '削除')));
+    });
+  }
+  btn.onclick = function () {
+    if (!ta.value.trim()) { ta.focus(); return; }
+    btn.disabled = true;
+    call('adminAddMyWords', { token: S.admin, id: s.id, text: ta.value }).then(function (r) {
+      btn.disabled = false; list = r.list; s.my = list.length; drawList();
+      var msg = r.added + '語を登録しました。';
+      if (r.skipped.length) msg += '（登録ずみ：' + r.skipped.join(', ') + '）';
+      if (r.noMeaning.length) { msg += ' 意味がわからなかった単語：' + r.noMeaning.join(', ') + '（「単語 / 意味」の形で入れてください）'; ta.value = r.noMeaning.join('\n'); }
+      else ta.value = '';
+      toast(msg, !!r.noMeaning.length);
+    }).catch(function (e) { btn.disabled = false; toast(e.message, true); });
+  };
+  call('adminMyWords', { token: S.admin, id: s.id }).then(function (r) {
+    list = r;
+    box.innerHTML = '';
+    add(box, [
+      h('div', { class: 'row' }, h('b', { class: 'dg grow', style: 'font-size:20px' }, s.name + ' さんのマイ単語'), h('button', { class: 'iconbtn', 'aria-label': '閉じる', onclick: function () { close(); }, html: IC.close })),
+      h('div', { class: 'sub small' }, 'ここに入れた単語は、この生徒だけに出ます。英単語メニューの「マイ単語」と、ふだんの英検のクエストに混ざって、忘却曲線のタイミングで復習されます。'),
+      h('label', { class: 'lb', for: 'mwt' }, '1行に1語（「単語」だけでもOK。サイトの英単語リストにある語は意味と例文を自動で入れます）'),
+      ta,
+      h('div', { class: 'sub small' }, '書き方：単語 / 意味 / 例文 / 例文の訳（「 / 」「タブ」「カンマ」で区切る。例文は省略できます）'),
+      btn,
+      h('b', null, '登録ずみ（新しい順）'),
+      listBox]);
+    drawList();
+  }).catch(function (e) { box.innerHTML = ''; box.appendChild(h('div', null, e.message)); });
+}
 /* ===== 起動 ===== */
 (function boot() {
   var t = store('token');
@@ -1939,8 +2156,12 @@ function adSettings(d) {
   if (!t) { showLogin(); return; }
   loading('ログインしています…');
   S.token = t;
-  call('resume', { token: t }).then(function (d) { d.token = t; start(d); })
-    .catch(function (e) { store('token', null); S.token = null; showLogin(e.message); });
+  call('resume', { token: t, cv: localCv() }).then(function (d) { d.token = t; start(d); })
+    .catch(function (e) {
+      // 電波が悪いだけのときはログイン状態を消さない
+      if (/ログイン|期限|使えません/.test(e.message)) { store('token', null); S.token = null; }
+      showLogin(e.message);
+    });
 })();
 </script>
 </body>
