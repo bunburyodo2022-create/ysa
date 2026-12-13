@@ -185,8 +185,8 @@ function add(el, c) {
 }
 function mount() { app.innerHTML = ''; for (var i = 0; i < arguments.length; i++) add(app, arguments[i]); window.scrollTo(0, 0); }
 // 講師用サイト（window.YSA_TUTOR）は同じドメインにあるので、端末への保存は別の名前にする
-var LS = window.YSA_TUTOR ? 'ysat_' : 'ysa_';
-function store(k, v) { try { if (v === undefined) return localStorage.getItem(LS + k); if (v === null) localStorage.removeItem(LS + k); else localStorage.setItem(LS + k, v); } catch (e) { return null; } }
+function store(k, v) { var LS = k === 'voice' || k === 'rate' ? 'ysa_' : window.YSA_TUTOR ? 'ysat_' : 'ysa_'; // 声と速さは端末ごとの設定なので、生徒用と講師用で同じものを使う
+  try { if (v === undefined) return localStorage.getItem(LS + k); if (v === null) localStorage.removeItem(LS + k); else localStorage.setItem(LS + k, v); } catch (e) { return null; } }
 function toast(msg, err) {
   var t = document.getElementById('toast');
   var d = h('div', { class: err ? 'err' : '' }, msg);
@@ -1215,11 +1215,17 @@ function runWordTest(items, info) {
       })) : h('div', { class: 'card flat center', style: 'font-weight:800' }, '全問正解！'),
       ng.length ? h('button', { class: 'btn', onclick: function () { runWordTest(shuffle(ng.map(function (r) { return r.x; })), info); } }, 'まちがえた単語だけもう一度') : null,
       h('button', { class: 'btn white', onclick: showWordTestSetup }, '別の範囲でテスト'),
+      h('button', { class: 'btn white', onclick: studyMenu('').go }, studyMenu('').name),
       h('button', { class: 'btn white', onclick: showHome }, 'ホームへ')), nav('study'));
   }
   step();
 }
 
+/** 学習が終わったあとに戻る画面。sub はその学習のデッキ（まとめて復習のときは なし） */
+function studyMenu(sub) {
+  if (sub === 'kobun') return { name: '古文単語のページへ', go: showKobunMenu };
+  return { name: '英単語のページへ', go: function () { if (sub) S.vocabTab = sub === 'core' ? 'core' : 'eiken'; showVocabMenu(); } };
+}
 function finishSession() {
   if (!Q) return;
   var q = Q; Q = null;
@@ -1228,7 +1234,7 @@ function finishSession() {
   if (q.answered) S.pending.logs.push({ module: q.opt.subs && q.opt.subs[0] === 'kobun' ? '古文単語' : '英単語', detail: title + '（新しく覚えた ' + q.learned + '語）', count: q.answered, correct: q.correct, xp: q.xp, minutes: Math.round((Date.now() - q.started) / 60000) });
   flush();
   if (acc >= 80 && q.answered >= 5) { confetti(); beep('up'); }
-  var pending = q.later.length;
+  var pending = q.later.length, menu = studyMenu(q.opt.subs && q.opt.subs[0]);
   mount(h('div', { class: 'screen' },
     h('div', { class: 'col center', style: 'align-items:center;margin-top:10px' },
       owl(prof().avatar, levelInfo(S.student.xp).lv, 120),
@@ -1241,6 +1247,7 @@ function finishSession() {
     pending ? h('div', { class: 'card flat small' }, '10分後の確認がまだの言葉が ' + pending + '個あります。少し休んでから「つづける」で確認しよう。') : null,
     q.wrongIds.length ? h('div', { class: 'card flat col', style: 'gap:6px' }, h('b', null, 'まちがえた言葉'), q.wrongIds.map(function (id) { var x = MAP[id].item; return h('div', { class: 'small' }, h('b', null, x.w), '　', x.m || x.core); })) : null,
     h('button', { class: 'btn', onclick: function () { startSession(q.opt); } }, 'つづける'),
+    h('button', { class: 'btn white', onclick: menu.go }, menu.name),
     h('button', { class: 'btn white', onclick: showHome }, 'ホームへ')));
 }
 /* ===== 動画の「やさしい英語で読む内容」（YouTubeのID → 文章） =====
@@ -2268,12 +2275,33 @@ function showMypage() {
     h('button', { class: 'btn white', onclick: showDiary }, '読書・視聴日記'),
     h('button', { class: 'btn white', onclick: showVoiceSettings }, '読み上げの声・速さ'),
     h('button', { class: 'btn white', onclick: function () { S.sound = !S.sound; store('sound', S.sound ? 'on' : 'off'); toast(S.sound ? '効果音オン' : '効果音オフ'); } }, '効果音のオン／オフ'),
+    h('button', { class: 'btn white', onclick: showPassword }, 'パスワードを変える'),
     h('button', { class: 'btn white', onclick: function () {
       ask('ログアウトしますか？', 'ログアウト').then(function (ok) {
         if (!ok) return;
         flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { store('token', null); S.token = null; showLogin(); });
       });
     } }, 'ログアウト')), nav('me'));
+}
+/** 自分のパスワードを変える（生徒・講師の両方で使う） */
+function showPassword() {
+  function inp(id, ac) { return h('input', { id: id, class: 'field', type: 'password', autocomplete: ac, maxlength: 50 }); }
+  var old = inp('pwold', 'current-password'), a = inp('pwnew', 'new-password'), b = inp('pwnew2', 'new-password');
+  var btn = h('button', { class: 'btn', type: 'submit' }, '変える');
+  var see = h('button', { class: 'btn small white plain', type: 'button', onclick: function () { var t = a.type === 'password' ? 'text' : 'password'; [old, a, b].forEach(function (x) { x.type = t; }); see.textContent = t === 'text' ? '文字をかくす' : '文字を見る'; } }, '文字を見る');
+  mount(h('div', { class: 'screen' }, topbar('パスワードを変える', showMypage),
+    h('form', { class: 'card col', style: 'gap:12px', onsubmit: function (e) {
+      e.preventDefault();
+      if (a.value.length < 4) { toast('新しいパスワードは4文字以上にしてね', true); return; }
+      if (a.value !== b.value) { toast('新しいパスワードが2つで違っています', true); return; }
+      btn.disabled = true;
+      call('changePassword', { token: S.token, old: old.value, password: a.value }).then(function () { toast('パスワードを変えました'); showMypage(); })
+        .catch(function (err) { btn.disabled = false; toast(err.message, true); });
+    } },
+      h('label', { class: 'lb', for: 'pwold' }, '今のパスワード'), old,
+      h('label', { class: 'lb', for: 'pwnew' }, '新しいパスワード（4文字以上。数字だけでもOK）'), a,
+      h('label', { class: 'lb', for: 'pwnew2' }, '新しいパスワード（もう一度）'), b, see, btn),
+    h('div', { class: 'card flat small', style: 'line-height:1.7' }, '1234 や誕生日など、人に当てられやすい数字はさけよう。ほかのサイトと同じパスワードも使わないでね。', h('br'), '変えると、ほかの端末ではログインし直しになります。忘れたときは、先生が新しくできます。')), nav('me'));
 }
 function showVoiceSettings() {
   loadVoices();
