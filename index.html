@@ -285,7 +285,7 @@ try { if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschange
    ・選んだ声が端末に入っていない等で鳴らなかったら、標準の声でもう一度読む */
 var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
-var unlockAudio = null, ttsUnlocked = false, badVoices = {};
+var unlockAudio = null, ttsUnlocked = false, unlocking = false, speakNo = 0, waiting = null, badVoices = {};
 function unlockSound() {
   try {
     if (!unlockAudio) {
@@ -298,6 +298,8 @@ function unlockSound() {
   try {
     if (!ttsUnlocked && window.speechSynthesis) {
       var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'en-US';
+      if (TTS.voice) { u.voice = TTS.voice; u.lang = TTS.voice.lang; } // 使う声を先に読みこませておく
+      unlocking = true; u.onend = u.onerror = function () { unlocking = false; }; setTimeout(function () { unlocking = false; }, 1000);
       speechSynthesis.speak(u); ttsUnlocked = true;
     }
   } catch (e) { }
@@ -307,17 +309,40 @@ function unlockSound() {
 document.addEventListener('visibilitychange', function () {
   try { if (unlockAudio) { if (document.visibilityState === 'hidden') unlockAudio.pause(); } } catch (e) { }
 });
+/* パソコン（Windows）で英語の声が1つもないと、日本語の声が英語を読んでカタコトになる。そのときは読まずに案内を出す */
+var WIN = /Windows/.test(navigator.userAgent), NO_VOICE = 'このブラウザには英語の声が入っていません。Microsoft Edge で開くと、自然な英語で読み上げます。', noVoiceShown = 0;
+function noEnglishVoice() {
+  try { return WIN && !TTS.list.length && speechSynthesis.getVoices().length > 0; } catch (e) { return false; }
+}
+function goodVoice() { return TTS.voice && !badVoices[TTS.voice.name] ? TTS.voice : WIN ? TTS.list.filter(function (v) { return !badVoices[v.name]; })[0] || null : null; }
 function speak(text, lang) {
   try {
     if (!window.speechSynthesis || !text) return;
     if (!TTS.voice) loadVoices();
     var ss = speechSynthesis;
-    var busy = ss.speaking || ss.pending;
+    // 同じ言葉がもうすぐ鳴るところなら、止めずに待つ（止めると余計におくれる）
+    if (waiting && waiting.text === text && Date.now() - waiting.at < 1000) return;
+    var no = ++speakNo; waiting = null;
+    var busy = (ss.speaking || ss.pending) && !unlocking;
     if (busy) ss.cancel();
     if (ss.paused) ss.resume();
-    var go = function () { sayWith(text, lang, TTS.voice && !badVoices[TTS.voice.name] ? TTS.voice : null, true); };
-    // Safari は cancel 直後の speak を取りこぼすことがあるので少し待つ
-    if (busy && IOS) setTimeout(go, 80); else go();
+    if (noEnglishVoice()) { // 声の一覧はおくれて届くことがあるので、少し待ってからもう一度見る
+      setTimeout(function () {
+        loadVoices();
+        if (!noEnglishVoice()) sayWith(text, lang, goodVoice(), true);
+        else if (Date.now() - noVoiceShown > 60000) { noVoiceShown = Date.now(); toast(NO_VOICE, true); }
+      }, 600);
+      return;
+    }
+    var go = function () { sayWith(text, lang, goodVoice(), true); };
+    // スマホは cancel 直後の speak を取りこぼすことがあるので、止まるのを待ってから読む（60ミリ秒〜最長0.3秒）
+    if (!busy || WIN) { go(); return; }
+    waiting = { text: text, at: Date.now() };
+    var n = 0;
+    (function wait() {
+      if (no !== speakNo) return;
+      if (n++ < 2 || ((ss.speaking || ss.pending) && n < 10)) setTimeout(wait, 30); else go();
+    })();
   } catch (e) { }
 }
 function sayWith(text, lang, voice, retry) {
@@ -325,15 +350,19 @@ function sayWith(text, lang, voice, retry) {
   if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang || 'en-US';
   u.rate = Number(store('rate')) || 0.95;
   u.pitch = 1; u.volume = 1;
-  var started = false;
-  u.onstart = function () { started = true; };
+  var started = false, no = speakNo, mine = waiting = { text: text, at: Date.now() };
+  u.onstart = function () { started = true; if (waiting === mine) waiting = null; };
   var fallback = function () {
-    if (started || !retry) return;
+    if (started || !retry || no !== speakNo) return;
     if (voice) badVoices[voice.name] = true;
     try { speechSynthesis.cancel(); } catch (e) { }
-    setTimeout(function () { sayWith(text, lang, null, false); }, 60);
+    var next = WIN ? goodVoice() : null; // Windows で声を指定しないと日本語の声になるので、次によい英語の声を使う
+    if (WIN && !next) return;
+    setTimeout(function () { sayWith(text, lang, next, !!next); }, 60);
   };
   u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; fallback(); };
+  // 取りこぼされていたら、0.3秒ごとに2回まで同じ声で頼み直す
+  if (!WIN) [300, 600].forEach(function (ms) { setTimeout(function () { if (!started && no === speakNo && !speechSynthesis.speaking && !speechSynthesis.pending) speechSynthesis.speak(u); }, ms); });
   if (voice && retry) setTimeout(function () { if (!started && !speechSynthesis.speaking) fallback(); }, 1500);
   speechSynthesis.speak(u);
   window.__lastUtter = u; // Safari でガベージコレクトされて途中で止まるのを防ぐ
@@ -804,8 +833,8 @@ function startSession(opt) {
   }
   var queue = [];
   var dq = shuffle(due).map(function (id) { return { kind: 'quiz', id: id }; });
-  // 英単語は意味を見せずにまずクイズ（first）。正解ならもう覚えたことにし、まちがえたら意味のカードを出す
-  var nq = news.map(function (n) { return MAP[n.id].deck === 'en' ? { kind: 'quiz', id: n.id, key: n.key, isNew: true, first: true } : { kind: 'intro', id: n.id, key: n.key }; });
+  // 英単語（講師用は語根も）は意味を見せずにまずクイズ（first）。正解ならもう覚えたことにし、まちがえたら意味のカードを出す
+  var nq = news.map(function (n) { return MAP[n.id].deck === 'en' || window.YSA_TUTOR ? { kind: 'quiz', id: n.id, key: n.key, isNew: true, first: true } : { kind: 'intro', id: n.id, key: n.key }; });
   // 復習2つ→新出1つ のリズムで混ぜる
   while (dq.length || nq.length) {
     if (dq.length) queue.push(dq.shift());
@@ -860,7 +889,7 @@ function showIntro(it) {
         h('div', { style: 'font-size:17px' }, highlight(x.en, x.w)),
         h('div', { class: 'sub small' }, x.ja),
         h('button', { class: 'btn small white plain', style: 'margin-top:8px', onclick: function () { speak(x.en); } }, '例文を聞く')));
-    setTimeout(function () { speak(x.w); }, 250);
+    setTimeout(function () { speak(x.w); }, 60);
   } else if (m.deck === 'kobun') {
     body = kobunCardView(x);
   } else {
@@ -913,6 +942,7 @@ function makeQuiz(id) {
     var same = pool.filter(function (w) { return w.deck === x.deck && w.pos === x.pos; });
     var others = pick(same.length >= 3 ? same : pool, 3);
     var mode = reps >= 2 ? pick(['ej', 'je', 'listen', 'ej'], 1)[0] : 'ej';
+    if (mode === 'listen' && noEnglishVoice()) mode = 'ej'; // 声が出ないと答えられない
     var tm = prof().typeMode || 'normal';
     var typeP = tm === 'off' ? 0 : tm === 'more' ? (reps >= 1 ? .7 : 0) : (reps >= 2 ? .35 : 0);
     if (Math.random() < typeP) return { type: true, prompt: typePrompt(x), ask: '英語で書こう', answer: x.w, after: x };
@@ -1003,7 +1033,7 @@ function showQuiz(it) {
     answerArea,
     fb));
   if (qz.type) setTimeout(function () { var el = app.querySelector('input.typein'); if (el) el.focus(); }, 80);
-  if (qz.auto && m.deck === 'en' && !qz.type) setTimeout(qz.auto, 200);
+  if (qz.auto && m.deck === 'en' && !qz.type) setTimeout(qz.auto, 60);
   if (timer) timer.start();
 }
 
@@ -2310,7 +2340,7 @@ function showVoiceSettings() {
   var list = h('div', { class: 'list' });
   function draw() {
     list.innerHTML = '';
-    if (!TTS.list.length) { list.appendChild(h('div', { class: 'card flat small' }, 'この端末には英語の声が見つかりませんでした。')); return; }
+    if (!TTS.list.length) { list.appendChild(h('div', { class: 'card flat small' }, noEnglishVoice() ? NO_VOICE : 'この端末には英語の声が見つかりませんでした。')); return; }
     TTS.list.slice(0, 12).forEach(function (v, i) {
       var on = TTS.voice && TTS.voice.name === v.name;
       list.appendChild(h('button', { class: 'item', style: on ? 'background:#FFE3B0;border-width:3px' : '', onclick: function () { TTS.voice = v; store('voice', v.name); draw(); speak(sample); } },
