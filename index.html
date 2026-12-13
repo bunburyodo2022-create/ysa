@@ -110,6 +110,10 @@ table.t tr.click:hover td{background:#FFF3DD}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 .video{position:relative;width:100%;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#000}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vtext{display:flex;flex-direction:column;gap:8px}
+.vline{display:block;width:100%;text-align:left;font-size:16px;line-height:1.6;font-weight:700;padding:6px 0;min-height:40px;background:none;border:0;color:inherit;font-family:inherit;cursor:pointer}
+.vja{display:none;font-size:14px;line-height:1.7;opacity:.8}
+.vtext.ja .vja{display:block}
 .story{font-size:16px;line-height:1.85}
 .vert{writing-mode:vertical-rl;font-family:'Shippori Mincho',serif;font-weight:800;font-size:36px;letter-spacing:4px;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);padding:16px 10px;display:flex;align-items:center;justify-content:center;min-height:200px}
 .stars button{background:none;border:none;font-size:32px;padding:0 2px;color:#D5CDBB;min-width:44px;min-height:44px}
@@ -1230,6 +1234,235 @@ function finishSession() {
     h('button', { class: 'btn', onclick: function () { startSession(q.opt); } }, 'つづける'),
     h('button', { class: 'btn white', onclick: showHome }, 'ホームへ')));
 }
+/* ===== 動画の「やさしい英語で読む内容」（YouTubeのID → 文章） =====
+   動画のせりふや字幕の書き起こしではなく、内容をもとにこのサイト用に書いたオリジナルのやさしい英語と訳。
+   TED-Ed の全文と翻訳はTEDの規約で転載できないので、載せずに公式ページ（ted）へリンクする。tedJa は公式の日本語訳があるもの。
+   onscreen：英文が動画の画面に出る（字幕は重ねない） */
+var VIDEO_TEXT = {
+  /* --- TED-Ed --- */
+  TjPFZaMe2yw: { ted: 'ted_ed_3_tips_on_how_to_study_effectively', tedJa: true, t: [
+    ['In 2006, young doctors took part in a study about learning.', '2006年、若い医師たちが、学び方についての研究に参加しました。'],
+    ['They were put into two groups, and both groups used the same materials.', '2つのグループに分けられ、どちらも同じ教材を使いました。'],
+    ['One group changed the way they studied a little, and a month later they did much better.', '片方は勉強のしかたを少し変えただけで、1か月後にずっとよい結果を出しました。'],
+    ['When you learn something new, cells in your brain connect with each other.', '新しいことを学ぶと、脳の細胞どうしがつながります。'],
+    ['Each time you remember it, the connection gets stronger.', '思い出すたびに、そのつながりは強くなります。'],
+    ['So the first tip is to test yourself with cards or quizzes, not just read the book again.', 'だから1つ目のコツは、本を読み返すだけでなく、カードやクイズで自分をテストすることです。'],
+    ['The second tip is to mix different subjects when you study.', '2つ目は、いろいろな科目を混ぜて勉強することです。'],
+    ['The third tip is to study a little on many days, not a lot on one day.', '3つ目は、1日にたくさんではなく、何日にも分けて少しずつ勉強することです。'],
+    ['Your brain needs time and sleep to keep what you learned.', '学んだことを脳に残すには、時間と睡眠が必要です。']
+  ] },
+  yOgAbKJGrTA: { ted: 'catharine_young_how_memories_form_and_how_we_lose_them', tedJa: true, t: [
+    ['Some memories stay with us for years, but others are gone in a few weeks.', '何年も残る記憶もあれば、数週間で消える記憶もあります。'],
+    ['When something happens to you, your brain turns it into an electric signal.', '何かを経験すると、脳はそれを電気の信号に変えます。'],
+    ['At first, the memory is short. It lasts only for seconds or minutes.', '最初は短い記憶で、数秒から数分しか続きません。'],
+    ['Then some memories move to other parts of the brain and stay there for a long time.', 'そのあと一部の記憶は脳の別の場所に移り、長く残ります。'],
+    ['When brain cells talk to each other many times, the memory becomes strong.', '脳の細胞が何度もやりとりすると、記憶は強くなります。'],
+    ['We remember well when we pay attention and when the information means something to us.', '集中しているときや、自分にとって意味のある情報は、よく覚えられます。'],
+    ['Getting older, stress, sadness, and being alone can make our memory weaker.', '年をとること、ストレス、気分の落ちこみ、ひとりぼっちでいることは、記憶を弱くすることがあります。'],
+    ['To keep your memory healthy, move your body and eat good food.', '記憶を健康に保つには、体を動かし、よいものを食べましょう。'],
+    ['Give your brain new challenges too. Learning a language is a great one!', '脳に新しい挑戦もさせましょう。外国語の勉強はとてもよい方法です。']
+  ] },
+  mA1lnxfqHk8: { ted: 'ted_ed_the_missing_ingredient_in_how_we_learn', t: [
+    ['In the 1800s, a German teacher named Fröbel opened a new kind of school, the kindergarten.', '1800年代、フレーベルというドイツの教育者が、幼稚園という新しい学校を開きました。'],
+    ['Children learned there by singing, dancing, painting, and playing.', '子どもたちは、歌やおどり、お絵かき、遊びを通して学びました。'],
+    ['The government did not like it and stopped it.', '政府はこれを気に入らず、禁止しました。'],
+    ['Many schools in the world then kept play time and study time apart.', 'その後、世界の多くの学校が、遊びの時間と勉強の時間を分けました。'],
+    ['But for most of history, children learned through play.', 'しかし歴史の大部分で、子どもは遊びを通して学んできました。'],
+    ['In Montessori schools, children learn about size and numbers with special toys.', 'モンテッソーリの学校では、特別なおもちゃで大きさや数を学びます。'],
+    ['In Reggio Emilia schools, children follow their own questions and interests.', 'レッジョ・エミリアの学校では、子どもが自分の疑問や興味を追いかけます。'],
+    ['This way of teaching is not easy, because every child needs something different.', 'この教え方は簡単ではありません。必要なことが子どもによってちがうからです。'],
+    ['Still, studies show that it can help with language, math, and creativity.', 'それでも、ことば・算数・創造力に役立つという研究結果があります。'],
+    ['Even university students can learn by playing.', '大学生でも、遊びながら学ぶことができるのです。']
+  ] },
+  aDblEBU41nA: { ted: 'carolyn_beans_why_is_pepper_such_a_popular_spice', t: [
+    ['Black pepper comes from the small fruit of a plant that grows in hot places.', '黒こしょうは、暑い地域で育つ植物の小さな実からできます。'],
+    ['People in India started to grow it thousands of years ago.', 'インドの人々は、何千年も前にこしょうを育て始めました。'],
+    ['They used it for cooking, and also as medicine.', '料理だけでなく、薬としても使いました。'],
+    ['Traders carried pepper to Egypt, China, and Rome, and people there loved it.', '商人がエジプト・中国・ローマに運ぶと、人々はとても気に入りました。'],
+    ['Pepper was so expensive that rich people used it to show their money.', 'こしょうはとても高価で、お金持ちは豊かさを見せるために使いました。'],
+    ['Countries in Europe fought to control the spice trade.', 'ヨーロッパの国々は、香辛料の貿易を支配しようと争いました。'],
+    ['Columbus was also looking for spices when he arrived in America.', 'コロンブスがアメリカに着いたときも、香辛料を探していました。'],
+    ['He found a hot red fruit there. It was not pepper, but people called it “pepper” too.', 'そこで見つけたのは赤くて辛い実でした。こしょうではないのに、これも「ペッパー」と呼ばれました。'],
+    ['Later, pepper grew in more places, and it became cheap.', 'のちに、こしょうは多くの場所で作られ、安くなりました。'],
+    ['Now salt and pepper sit together on tables around the world.', '今では、塩とこしょうが世界中の食卓に並んでいます。']
+  ] },
+  nBVuemyrMgE: { ted: 'carolyn_beans_when_did_humans_start_using_salt', t: [
+    ['All animals need salt to live. Wild goats even run after people to get it!', '動物はみんな、生きるために塩が必要です。野生のヤギは、塩を求めて人に向かってくるほどです。'],
+    ['Long ago, people got salt by eating meat.', '大昔、人は肉を食べて塩をとっていました。'],
+    ['When they began farming, they ate more plants, so they had to add salt to their food.', '農業が始まると植物を多く食べるようになり、食べ物に塩を加える必要が出てきました。'],
+    ['Some people dried sea water in the sun. Others cut salt out of mountains.', '海水を太陽でかわかす人もいれば、山から塩を切り出す人もいました。'],
+    ['Salt stops food from going bad, so people could keep fish and meat for a long time.', '塩は食べ物がくさるのを防ぐので、魚や肉を長く保存できました。'],
+    ['It also makes food taste better.', '塩は食べ物をおいしくもします。'],
+    ['In Africa, camels carried big pieces of salt across the desert.', 'アフリカでは、ラクダが大きな塩のかたまりを運んで砂漠をわたりました。'],
+    ['In some places, people gave gold for the same amount of salt.', '同じ量の金と塩を交換する場所もありました。'],
+    ['The English word “salary” may come from the old word for salt.', '英語の salary（給料）は、塩を表す古いことばから来ているのかもしれません。']
+  ] },
+  hrISPUpa3sc: { ted: 'allegra_pearl_how_to_walk_correctly', t: [
+    ['In 1875, two men in Chicago had a race for six days. They did not run. They walked!', '1875年、シカゴで2人の男が6日間の競走をしました。走ったのではなく、歩いたのです。'],
+    ['Walking looks easy, but your brain, muscles, and bones must work together.', '歩くのは簡単そうですが、脳・筋肉・骨が協力しなければなりません。'],
+    ['Scientists divide each step into two parts.', '科学者は、1歩を2つの部分に分けて考えます。'],
+    ['In the first part, your foot is on the ground. In the second part, it is in the air.', '1つ目は足が地面についているとき、2つ目は足が空中にあるときです。'],
+    ['Your heel touches the ground first, and your toes push off last.', 'まずかかとが地面につき、最後につま先でけり出します。'],
+    ['But people walk in different ways.', 'でも、歩き方は人によってちがいます。'],
+    ['A heavy bag can make your steps shorter on one side.', '重いかばんを持つと、片側の歩幅が短くなることがあります。'],
+    ['Ballet dancers may walk with their feet turned out.', 'バレエをする人は、足先が外を向いた歩き方になることがあります。'],
+    ['So the same way of walking is not right for everyone.', 'ですから、同じ歩き方がみんなにとって正しいわけではありません。']
+  ] },
+  bw5tzcoEG88: { ted: 'ted_ed_how_to_effectively_use_visuals_in_your_presentation', t: [
+    ['You have a great idea, and you want to share it. Sometimes it is best to show it.', 'すばらしい考えを伝えたいとき、見せるのがいちばんよいことがあります。'],
+    ['You can use photos, pictures, graphs, or videos in your talk.', '発表では、写真・絵・グラフ・動画などを使えます。'],
+    ['But first, ask yourself a question: “Do I really need them?”', 'でもまず、「本当に必要かな？」と自分に聞いてみましょう。'],
+    ['When people look at a slide, they stop looking at you.', 'みんながスライドを見ているあいだ、あなたのことは見ていません。'],
+    ['If you want to tell a story or a joke, it may be better to just talk.', '物語や冗談を話したいなら、ただ話すほうがよいかもしれません。'],
+    ['It is better to use no slides than to use bad ones.', '悪いスライドを使うくらいなら、使わないほうがましです。'],
+    ['Good pictures can do three jobs.', 'よい画像には、3つの働きがあります。'],
+    ['They can show something new, explain something difficult, or look beautiful.', '新しいものを見せること、むずかしいことを説明すること、そして美しく見せることです。']
+  ] },
+  '8EtdC9Bjubk': { ted: 'edwin_f_meyer_can_you_solve_the_billy_bonka_riddle', t: [
+    ['You are visiting a strange candy factory, and you get lost.', 'あなたはふしぎなお菓子工場を見学中に、道に迷ってしまいます。'],
+    ['You open the wrong door and walk into a secret room.', 'ちがうドアを開けて、秘密の部屋に入ってしまいます。'],
+    ['The owner, Billy Bonka, is very angry. “Win my game, or you will be in trouble!”', '持ち主のビリー・ボンカはかんかんです。「ゲームに勝て。負けたらひどい目にあうぞ！」'],
+    ['He has seven candies: four red, two white, and one blue.', '彼はあめを7つ持っています。赤が4つ、白が2つ、青が1つです。'],
+    ['Each candy changes the color of your hair.', 'あめを食べると、かみの毛の色が変わります。'],
+    ['Five people stand in a line, and you are at the front. Everyone takes one candy.', '5人が1列に並び、あなたは先頭です。全員が1つずつ食べます。'],
+    ['You can only see the people in front of you, so you see nobody.', '見えるのは自分より前の人だけなので、あなたにはだれも見えません。'],
+    ['From the back, the others are asked, “Do you know your hair color?”', '後ろから順に「自分のかみの色がわかるか」と聞かれます。'],
+    ['They answer, “No, yes, yes, yes.” So, what color is your hair?', '答えは「いいえ、はい、はい、はい」。さて、あなたのかみは何色でしょう？（答えは動画で）']
+  ] },
+  dkocGur84i8: { ted: 'lane_gunderman_the_three_words_that_power_every_device_you_own', t: [
+    ['In the 1840s, a man named George Boole made a new kind of math.', '1840年代、ジョージ・ブールという人が新しい種類の数学を作りました。'],
+    ['It does not use normal numbers. It only uses “true” and “false,” or 1 and 0.', 'ふつうの数は使わず、「正しい」と「正しくない」、つまり1と0だけを使います。'],
+    ['It needs only three words: AND, OR, and NOT.', '必要なことばは AND・OR・NOT の3つだけです。'],
+    ['An old pinball machine can show us how they work.', '昔のピンボールの機械を見ると、そのしくみがわかります。'],
+    ['AND: you get points only when all the lights are on.', 'AND：ライトが全部ついたときだけ、点が入ります。'],
+    ['NOT: the ball hits a switch, and a closed gate opens. Hit it again, and the gate closes.', 'NOT：ボールがスイッチに当たると、閉じた門が開きます。もう一度当たると閉じます。'],
+    ['OR: you can use the left way or the right way. Both give you points.', 'OR：左の道でも右の道でもかまいません。どちらでも点が入ります。'],
+    ['Each idea is simple, but together they can do very difficult things.', '1つ1つは単純でも、組み合わせるととてもむずかしいことができます。'],
+    ['Your phone and computer use these three words all the time.', 'スマホもパソコンも、いつもこの3つのことばを使っています。']
+  ] },
+  fqL9dt6QHWg: { ted: 'shannon_odell_5_of_the_most_dangerous_scientific_discoveries', t: [
+    ['Some scientists did dangerous tests on their own bodies. Please do not copy them!', '自分の体で危険な実験をした科学者たちがいます。（まねは絶対にしないでね）'],
+    ['De Hevesy thought his house served old meat again. He put a little radioactive material on his food and found the truth.', 'ヘベシーは、下宿が残り物の肉をまた出していると疑いました。食べ物に少しの放射性物質をつけて、真実をつきとめました。'],
+    ['Today, doctors use the same idea to see inside the body.', '今では、同じ考え方が体の中を調べるのに使われています。'],
+    ['Forssmann put a thin tube into his arm and pushed it to his heart.', 'フォルスマンは、細い管をうでから入れて、心臓まで通しました。'],
+    ['Other doctors thought it was too dangerous, but later this saved many lives.', 'ほかの医師には危険すぎると思われましたが、のちにこの方法は多くの命を救いました。'],
+    ['Theiler tried his new yellow fever vaccine on himself.', 'タイラーは、新しい黄熱病のワクチンを自分に試しました。'],
+    ['Tu Youyou found a medicine for malaria with the help of old Chinese books, and she took it first.', '屠呦呦（ト・ユウユウ）は、中国の古い本を手がかりにマラリアの薬を見つけ、最初に自分で飲みました。'],
+    ['Marshall drank bacteria and became sick. He showed that bacteria can cause stomach ulcers.', 'マーシャルは細菌を飲んで病気になり、細菌が胃かいようの原因になることを示しました。'],
+    ['All five of them won a Nobel Prize.', 'この5人は全員、ノーベル賞を受賞しました。']
+  ] },
+  /* --- アニメ・絵本 --- */
+  '552y5sxgIhw': { onscreen: true, t: [
+    ['A little boy likes to climb.', '小さな男の子は、登るのが好きです。'],
+    ['He gets on a chair. Then he gets on the table!', 'いすに登り、それからテーブルに登ります！'],
+    ['Going up is easy, but how can he come down?', '登るのは簡単。でも、どうやって下りればいいのかな？'],
+    ['He moves slowly and carefully, and he does it!', 'ゆっくり、気をつけて動いて、ちゃんと下りられました！']
+  ] },
+  EQvnlSTKJww: { onscreen: true, t: [
+    ['A girl visits her grandmother in a small village.', '女の子が、小さな村のおばあちゃんの家に行きます。'],
+    ['There is a big mango tree in the garden, and she hides in it.', '庭には大きなマンゴーの木があり、女の子はそこにかくれます。'],
+    ['Her family looks for her everywhere.', '家族はあちこち探します。'],
+    ['The dog comes to the tree and looks up.', '犬が木のところに来て、上を見上げます。'],
+    ['The girl comes down, and Grandma holds her in her arms.', '女の子は木から下りて、おばあちゃんにだきしめてもらいます。']
+  ] },
+  GbzMC6qAzVU: { onscreen: true, t: [
+    ['A girl in a red hood goes to see her grandmother.', '赤いずきんの女の子が、おばあさんに会いに行きます。'],
+    ['A bad wolf gets to the house before her and eats Grandmother.', '悪いオオカミが先に家に着き、おばあさんを食べてしまいます。'],
+    ['He puts on her clothes and waits in her bed.', 'オオカミは、おばあさんの服を着てベッドで待ちます。'],
+    ['The girl thinks, “Grandmother looks strange today. Her teeth are so big!”', '女の子は思います。「今日のおばあさんは変だわ。歯がとても大きい！」'],
+    ['A man who cuts trees comes to help and hits the wolf.', '木こりが助けに来て、オオカミをたたきます。'],
+    ['Grandmother comes out of the wolf’s mouth. She is safe!', 'おばあさんがオオカミの口から出てきます。無事でした！']
+  ] },
+  'CpJsmG-eFU8': { onscreen: true, t: [
+    ['Manu has a new red raincoat, and he wants to wear it.', 'マヌは新しい赤いレインコートを着たくてたまりません。'],
+    ['Every day he asks his mother about the rain.', '毎日お母さんに、雨のことを聞きます。'],
+    ['But the sky is blue, and there are only small white clouds.', 'でも空は青く、小さな白い雲しかありません。'],
+    ['He waits and waits for many days.', '何日も何日も待ちます。'],
+    ['At last, the rain comes! Manu is so happy that he runs outside.', 'とうとう雨がふってきました！ マヌはうれしくて外に飛び出します。'],
+    ['But wait… where is his raincoat?', 'でも待って…レインコートはどこ？']
+  ] },
+  'rBFm-SPGlbc': { onscreen: true, t: [
+    ['A mouse finds a very big bun and wants to take it home.', 'ネズミがとても大きなパンを見つけ、家に持って帰ろうとします。'],
+    ['He tries to pull it with a string, but the string is too short.', 'ひもで引っぱろうとしますが、ひもが短すぎます。'],
+    ['So he eats a little, and then a little more.', 'そこで少し食べて、もう少し食べます。'],
+    ['The bun gets smaller, but his stomach gets bigger!', 'パンは小さくなりますが、おなかは大きくなります！'],
+    ['Now his stomach hurts. He wishes he gave some to a friend.', 'おなかが痛くなりました。だれかに分けてあげればよかったと思います。']
+  ] },
+  DNJmlPcer9o: { onscreen: true, t: [
+    ['There is a ghost who loves to scare others.', 'だれかをおどかすのが大好きなおばけがいます。'],
+    ['Even a strong lion is afraid of him.', '強いライオンでさえ、おばけをこわがります。'],
+    ['One night, the ghost goes to the house of a little mouse.', 'ある夜、おばけは小さなネズミの家に行きます。'],
+    ['He tells the mouse in a scary voice that he is a ghost.', 'こわい声で、自分はおばけだとネズミに言います。'],
+    ['But the mouse is not afraid. He just wants to sleep!', 'でもネズミはこわがりません。ただ眠りたいだけなのです！'],
+    ['The ghost does not know what to do.', 'おばけは、どうしていいかわかりません。']
+  ] },
+  coYFrakbz7w: { onscreen: true, t: [
+    ['This is a short poem about a small leaf.', '小さな葉っぱについての短い詩です。'],
+    ['A bird sits on the leaf and then flies away.', '鳥が葉っぱにとまり、飛んでいきます。'],
+    ['The wind carries the leaf up into the sky.', '風が葉っぱを空へ運びます。'],
+    ['A boy finds it and thinks it is beautiful.', '男の子が見つけて、きれいだなと思います。'],
+    ['He puts it in his book and keeps it.', '本にはって、とっておきます。']
+  ] },
+  rKB1_wBueFM: { onscreen: true, t: [
+    ['Jack goes to sell his family’s cow, but he gets magic beans for it.', 'ジャックは家の牛を売りに行きますが、代わりに魔法の豆をもらいます。'],
+    ['A very tall plant grows from the beans, and Jack climbs it.', '豆からとても高い木がのび、ジャックは登っていきます。'],
+    ['Above the clouds, he finds the castle of a giant.', '雲の上で、巨人のお城を見つけます。'],
+    ['The giant has a hen that lays gold eggs and a harp that can sing.', '巨人は、金の卵を産むめんどりと、歌うたて琴を持っています。'],
+    ['When the giant falls asleep, Jack takes them and runs.', '巨人が眠ると、ジャックはそれを持って逃げます。'],
+    ['The giant wakes up and follows him down the plant.', '巨人は目を覚まし、木を下りて追いかけてきます。'],
+    ['Jack’s mother cuts the plant, and the giant falls.', 'お母さんが木を切りたおし、巨人は落ちてしまいます。']
+  ] },
+  oepRTA4s4XM: { onscreen: true, t: [
+    ['An ogre, a kind of monster, takes a princess and puts her in a dark tower.', 'オーガという怪物が、お姫さまをさらって暗い塔に閉じこめます。'],
+    ['Many knights come to save her, but the ogre’s voice is too scary, so they go away.', '騎士たちが助けに来ますが、怪物の声がこわすぎて逃げてしまいます。'],
+    ['Then a dragon comes. He sends the ogre far away with his fire.', 'そこへドラゴンが来て、炎の息で怪物を遠くへふき飛ばします。'],
+    ['The princess rides on the dragon’s back, and they fly home.', 'お姫さまはドラゴンの背中に乗り、いっしょに飛んで帰ります。'],
+    ['Her parents are very happy and give gold to the dragon.', '王さまとお妃さまは大喜びで、ドラゴンに金をあげます。']
+  ] },
+  a3P5bX8gGYI: { onscreen: true, t: [
+    ['Katie and her friend play on the swings in the park.', 'ケイティと友だちは、公園のブランコで遊びます。'],
+    ['Her dog Jessie cannot play, because dogs are not allowed there.', '犬は入れない決まりなので、飼い犬のジェシーは遊べません。'],
+    ['That night, Jessie goes back to the park alone.', 'その夜、ジェシーはひとりで公園にもどります。'],
+    ['What a surprise! The place is full of dogs!', 'びっくり！ そこは犬でいっぱいです！'],
+    ['Jessie plays on everything and has a great time.', 'ジェシーは全部の遊具で遊んで、楽しくすごします。'],
+    ['He goes home quietly and sleeps. He thinks he was the best on the swings!', 'そっと家に帰って眠ります。ブランコは自分が一番だったと思いながら。']
+  ] },
+  Un4NWwcObRA: { onscreen: true, t: [
+    ['A boy has a secret. His favorite soccer team is not his family’s team.', '男の子には秘密があります。好きなサッカーチームが、家族とちがうのです。'],
+    ['He cannot tell anyone about it.', 'そのことは、だれにも言えません。'],
+    ['When his team gets a goal, he goes to the bathroom to be happy there.', '自分のチームが点をとると、おふろ場に行ってこっそり喜びます。'],
+    ['When someone comes to his room, he has to change the posters quickly.', 'だれかが部屋に来ると、急いでポスターを変えなければなりません。'],
+    ['On his birthday, he gets presents from the wrong team.', '誕生日にもらうのは、ちがうチームのグッズばかりです。'],
+    ['But one day things change, and now he can enjoy soccer with his family.', 'でもある日、状況が変わり、今は家族といっしょにサッカーを楽しめます。']
+  ] },
+  '3P_X46SEBoM': { onscreen: true, t: [
+    ['There is a mouse in the house, and Grandma finds it.', '家の中にネズミがいて、おばあちゃんが見つけます。'],
+    ['She is so scared that she jumps on the sofa.', 'こわくて、ソファーに飛び乗ります。'],
+    ['Mother tries to be brave, but she runs under the bed.', 'お母さんは勇気を出しますが、ベッドの下に逃げこみます。'],
+    ['Father climbs up high, but he soon hides under the bed too.', 'お父さんは高い所に登りますが、やっぱりベッドの下にかくれます。'],
+    ['Only the baby is happy to see the mouse.', 'ネズミを見て喜んだのは、赤ちゃんだけです。'],
+    ['Now the mouse is scared, and the baby goes after it!', '今度はネズミがこわがって逃げ、赤ちゃんが追いかけます！']
+  ] }
+};
+/* 文章のカード。英文を押すと読み上げ、日本語は出し入れできる */
+function videoTextCard(id) {
+  var d = VIDEO_TEXT[id];
+  if (!d) return null;
+  var ja = false;
+  var lines = h('div', { class: 'vtext' }, d.t.map(function (x) {
+    return h('div', null, h('button', { class: 'vline', lang: 'en', onclick: function () { speak(x[0]); } }, x[0]), h('div', { class: 'vja' }, x[1]));
+  }));
+  var btn = h('button', { class: 'btn small white plain', style: 'width:100%', onclick: function () { ja = !ja; lines.className = ja ? 'vtext ja' : 'vtext'; btn.textContent = ja ? '日本語をかくす' : '日本語も見る'; } }, '日本語も見る');
+  function full(label, lang) {
+    return h('a', { class: 'btn small white plain', style: 'width:100%;text-decoration:none;text-align:center;justify-content:center', href: 'https://www.ted.com/talks/' + d.ted + '/transcript' + (lang ? '?language=' + lang : ''), target: '_blank', rel: 'noopener' }, label);
+  }
+  return h('div', { class: 'card flat col', style: 'gap:10px' },
+    h('b', null, 'やさしい英語で読む内容'),
+    h('div', { class: 'sub small' }, '動画のせりふそのままではなく、内容をやさしい英語でまとめたものです。英文を押すと読み上げます。'),
+    btn, lines,
+    d.ted ? h('div', { class: 'col', style: 'gap:8px' }, h('b', { class: 'small' }, '話している英語をぜんぶ読みたいとき（TEDの公式サイトが開きます）'),
+      full('英語の全文', ''), d.tedJa ? full('日本語訳の全文', 'ja') : null) : null);
+}
 /* ===== ログイン ===== */
 function brand(size) {
   var s = S.settings || {};
@@ -1607,12 +1840,12 @@ function ytId(url) {
   return m ? m[1] : null;
 }
 /* 動画のレベル＝話されている英語の難しさ。「多聴」シートのレベル欄が下の名前ならそれを使い、なければ VIDEO_LV（YouTubeのID→レベル）を見る */
-var VIDEO_LEVELS = ['英検3級', '英検準2級', '準2級プラス', '英検2級', '2級より上'];
+var VIDEO_LEVELS = ['英検5級', '英検4級', '英検3級', '英検準2級', '準2級プラス', '英検2級', '2級より上'];
 // 2026-12 に英文の字幕から、1文の長さ・単語の長さ・めずらしい単語の割合を測って決めた目安
 var VIDEO_LV = {
-  bw5tzcoEG88: 1, '8EtdC9Bjubk': 1, hrISPUpa3sc: 2,
-  TjPFZaMe2yw: 3, yOgAbKJGrTA: 3, aDblEBU41nA: 3, nBVuemyrMgE: 3, dkocGur84i8: 3,
-  fqL9dt6QHWg: 4, mA1lnxfqHk8: 4
+  bw5tzcoEG88: 3, '8EtdC9Bjubk': 3, hrISPUpa3sc: 4,
+  TjPFZaMe2yw: 5, yOgAbKJGrTA: 5, aDblEBU41nA: 5, nBVuemyrMgE: 5, dkocGur84i8: 5,
+  fqL9dt6QHWg: 6, mA1lnxfqHk8: 6
 };
 // YouTubeに日本語字幕があるか（true/false）。ここにない動画（先生が追加したもの）は不明
 var VIDEO_JA = {
@@ -1629,7 +1862,7 @@ function showListening() {
   var p = prof(), done = p.watched || [];
   var types = {};
   S.content.videos.forEach(function (v) { (types[v.type] = types[v.type] || []).push(v); });
-  var order = ['TED-Ed', 'アニメ', 'その他'].concat(Object.keys(types).filter(function (t) { return ['TED-Ed', 'アニメ', 'その他'].indexOf(t) < 0; }));
+  var order = ['アニメ', 'TED-Ed', 'その他'].concat(Object.keys(types).filter(function (t) { return ['アニメ', 'TED-Ed', 'その他'].indexOf(t) < 0; }));
   mount(h('div', { class: 'screen' }, topbar('多聴'),
     h('div', { class: 'stat', style: 'background:#DCE6FF' }, h('div', { class: 'sub small' }, 'これまでに聞いた時間'), h('b', null, (p.listenMin || 0) + ' 分')),
     h('div', { class: 'card flat small' }, 'コツ：1回目は字幕なしで雰囲気をつかみ、2回目は英語字幕で。むずかしいときは日本語字幕で内容をつかんでから、もう一度英語で。全部わからなくても大丈夫。たくさん聞くことが大事です。'),
@@ -1638,7 +1871,7 @@ function showListening() {
       var groups = VIDEO_LEVELS.map(function (n, i) { return [n, i]; }).concat([['レベル未設定', -1]]).map(function (g) {
         return { name: g[0], lv: g[1], list: types[t].filter(function (v) { return videoLevel(v) === g[1]; }) };
       }).filter(function (g) { return g.list.length; });
-      return h('div', { class: 'col' }, h('b', { style: 'font-size:17px' }, t), groups.map(function (g) {
+      return h('div', { class: 'col' }, h('b', { style: 'font-size:17px' }, t === 'アニメ' ? 'アニメ・絵本（やさしい英語）' : t), t === 'アニメ' ? h('div', { class: 'sub small' }, '英語が全部わからなくても、絵を見れば話がわかります。') : null, groups.map(function (g) {
         return [h('div', { class: 'row', style: 'gap:6px;margin-top:4px' }, h('span', { class: 'chip blue' }, g.name), g.lv >= 0 && g.lv === mine ? h('span', { class: 'chip gold' }, 'あなたのレベル') : null),
         h('div', { class: 'list' }, g.list.map(function (v) {
           var id = ytId(v.url);
@@ -1660,6 +1893,8 @@ function ccTrack(cc, id) {
 function openVideo(v) {
   var id = ytId(v.url);
   var cc = store('cc'); cc = cc === 'off' || cc === 'ja' ? cc : 'en';
+  var onscreen = !!(VIDEO_TEXT[id] && VIDEO_TEXT[id].onscreen);
+  if (onscreen) cc = 'off'; // 英文が画面に出ているので字幕を重ねない（ふだんの設定は変えない）
   var frameBox = h('div', { class: 'video' }), YT = 'https://www.youtube-nocookie.com', sendCc = function () { };
   function drawFrame() {
     frameBox.innerHTML = '';
@@ -1694,7 +1929,7 @@ function openVideo(v) {
   }));
   var ccNote = h('div', { class: 'sub small' });
   function drawCcNote() {
-    ccNote.textContent = cc === 'ja' && VIDEO_JA[id] === false
+    ccNote.textContent = onscreen ? '英文は動画の画面に出ています。日本語は、下の「日本語も見る」で確認できます。' : cc === 'ja' && VIDEO_JA[id] === false
       ? 'この動画の日本語字幕は、YouTubeの自動翻訳です。まちがいもあるので、だいたいの内容をつかむのに使ってね。'
       : '字幕が変わらないときは、動画の中の歯車 →「字幕」から選んでね。';
   }
@@ -1717,11 +1952,12 @@ function openVideo(v) {
     h('b', { style: 'font-size:18px;line-height:1.35' }, v.title),
     kw,
     frameBox,
-    h('div', { class: 'row sub small' }, h('span', { class: 'grow' }, '字幕'), h('span', null, '約' + v.min + '分')),
-    ccTabs,
+    h('div', { class: 'row sub small' }, h('span', { class: 'grow' }, onscreen ? '' : '字幕'), h('span', null, '約' + v.min + '分')),
+    onscreen ? null : ccTabs,
     ccNote,
     v.note ? h('div', { class: 'card flat small' }, v.note) : null,
     sumBox,
+    videoTextCard(id),
     h('button', { class: 'btn green', onclick: function () { videoDone(v, t0); } }, '見終わった！')));
 }
 function videoDone(v, t0) {
