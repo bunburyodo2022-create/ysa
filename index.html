@@ -85,6 +85,10 @@ label.lb{font-size:14px;font-weight:800;margin-bottom:-6px}
 .flashnum.cd{background:var(--sky);color:var(--blue);border-style:dashed;font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800}
 .flashnum.cd .cdnum{font-size:64px;line-height:1;width:96px;height:96px;border-radius:50%;background:#fff;border:3px solid var(--blue);display:flex;align-items:center;justify-content:center}
 .flashnum.go{background:var(--orange);font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800;font-size:40px}
+.flashnum.calcq{font-size:46px;min-height:104px}
+.calcans{font-weight:800;font-size:32px;text-align:center;min-height:56px;display:flex;align-items:center;justify-content:center;border:3px dashed var(--ink);border-radius:16px;background:#fff}
+.calcans.ok{background:var(--green);border-style:solid}
+.calcans.ng{background:var(--red);border-style:solid;font-size:22px}
 .keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .keypad button{min-height:58px;font-size:24px;font-weight:800;border:2px solid var(--ink);border-radius:14px;background:#fff}
 .levelgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
@@ -348,6 +352,7 @@ var IC = {
   kobun: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5H24L26 27H8Z" fill="#E9D3A6" stroke="#1D1B3A" stroke-width="2" stroke-linejoin="round"/><path d="M12 10V22M17 10V19M21 10V16" stroke="#1D1B3A" stroke-width="2" stroke-linecap="round"/></svg>',
   read: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8Q10 5 16 9Q22 5 29 8V26Q22 23 16 27Q10 23 3 26Z" fill="#7BD389" stroke="#1D1B3A" stroke-width="2" stroke-linejoin="round"/><path d="M16 9V27" stroke="#1D1B3A" stroke-width="2"/></svg>',
   listen: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 18V14A10 10 0 0 1 26 14V18" fill="none" stroke="#1D1B3A" stroke-width="2.5"/><rect x="3" y="16" width="7" height="11" rx="3" fill="#FF7A1A" stroke="#1D1B3A" stroke-width="2"/><rect x="22" y="16" width="7" height="11" rx="3" fill="#FF7A1A" stroke="#1D1B3A" stroke-width="2"/></svg>',
+  calc: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="24" height="26" rx="5" fill="#FFB547" stroke="#1D1B3A" stroke-width="2"/><path d="M9 9L14 14M14 9L9 14M18 11.5H24M18 20.5H24M11.5 18V23M9 20.5H14" stroke="#1D1B3A" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="8.5" r="1.2" fill="#1D1B3A"/><circle cx="21" cy="14.5" r="1.2" fill="#1D1B3A"/></svg>',
   flash: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3L7 18H15L13 29L25 13H17Z" fill="#FFB547" stroke="#1D1B3A" stroke-width="2" stroke-linejoin="round"/></svg>',
   rank: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5H23V12A7 7 0 0 1 9 12Z" fill="#FFB547" stroke="#1D1B3A" stroke-width="2"/><path d="M16 19V24M10 27H22" stroke="#1D1B3A" stroke-width="2.5" stroke-linecap="round"/></svg>',
   core: '<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#FFE3B0" stroke="#1D1B3A" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="#FF7A1A" stroke="#1D1B3A" stroke-width="2"/><path d="M16 2V7M16 25V30M2 16H7M25 16H30" stroke="#1D1B3A" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -1356,7 +1361,7 @@ function showHome() {
       tile('kobun', '古文単語', '復習 ' + koDue, showKobunMenu),
       tile('read', '多読', 'Lv.' + (p.readLevel || 1), showReading),
       tile('listen', '多聴', '合計 ' + (p.listenMin || 0) + '分', showListening),
-      tile('flash', 'フラッシュ暗算', p.flashBest ? '自己ベスト ' + p.flashBest : 'ちょうせん！', showFlash)),
+      tile('calc', '計算', '合格 ' + calcPassed() + ' / ' + (FLASH.length + CALC.mul.length + CALC.div.length), showCalc)),
     h('div', { class: 'card flat row', style: 'gap:12px' },
       icon('rank'),
       h('div', { class: 'grow' }, h('b', null, '今週の学習'), h('div', { class: 'sub small' }, (S.week.days || 0) + '日・' + fmt(S.week.xp) + ' XP・' + fmt(S.week.count) + '問')),
@@ -1749,6 +1754,135 @@ function videoDone(v, t0) {
     h('p', { class: 'sub small', style: 'margin:0' }, '記録される時間は、このページを開いていた時間（動画の長さが上限）です。'), saveBtn));
 }
 
+/* ===== 計算（フラッシュ暗算・かけ算・わり算） =====
+   かけ算・わり算は1回10問、8問以上で合格。合格の記録は profile.calc に {レベルのid: いちばん速い秒数} で残す。
+   id は記録に使うので変えない。sec は1問の時間制限、gen は [左, 右, 答え] を返す。わり算はかならずわり切れる */
+function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function rnd2(a, b) { var n; do { n = rnd(a, b); } while (n % 10 === 0); return n; } // 一の位が0でない数
+function mulQ(a, b) { return [a, b, a * b]; }
+function divQ(b, q) { return [b * q, b, q]; }
+var CALC = {
+  mul: [
+    { id: 'm1', name: '九九', ex: '7 × 8', sec: 5, gen: function () { return mulQ(rnd(2, 9), rnd(2, 9)); }, tip: '九九は計算の土台。すぐ答えが出るまでくり返そう。' },
+    { id: 'm2', name: '2けた × 1けた（くり上がりなし）', ex: '23 × 3', sec: 8, gen: function () { var b = rnd(2, 4), m = Math.floor(9 / b); return mulQ(rnd(1, m) * 10 + rnd(1, m), b); }, tip: '十の位と一の位を分けてかけよう。23×3 は 60 と 9 で 69。' },
+    { id: 'm3', name: '2けた × 1けた', ex: '47 × 6', sec: 12, gen: function () { var a, b; do { a = rnd2(12, 99); b = rnd(2, 9); } while ((a % 10) * b < 10); return mulQ(a, b); }, tip: '大きい位から計算しよう。47×6 は 240 と 42 で 282。' },
+    { id: 'm4', name: '3けた × 1けた', ex: '218 × 4', sec: 20, gen: function () { return mulQ(rnd2(101, 999), rnd(2, 9)); }, tip: '百の位から順にたしていこう。218×4 は 800 と 72 で 872。' },
+    { id: 'm5', name: '2けた × 何十', ex: '34 × 20', sec: 15, adv: true, gen: function () { return mulQ(rnd2(12, 99), rnd(2, 9) * 10); }, tip: '0をとって計算し、最後に0を1つつけよう。34×20 は 34×2 の10倍で 680。' },
+    { id: 'm6', name: '10いくつ × 10いくつ', ex: '13 × 17', sec: 20, adv: true, gen: function () { return mulQ(rnd(11, 19), rnd(11, 19)); }, tip: '片方に相手の一の位をたして10倍、そこに一の位どうしの積をたす。13×17 は (13+7)×10 と 3×7 で 221。' },
+    { id: 'm7', name: '2けた × 2けた', ex: '46 × 73', sec: 45, adv: true, gen: function () { return mulQ(rnd2(21, 99), rnd2(21, 99)); }, tip: '片方を十の位と一の位に分けよう。46×73 は 46×70＝3220 と 46×3＝138 で 3358。' }
+  ],
+  div: [
+    { id: 'd1', name: '九九のぎゃく', ex: '56 ÷ 7', sec: 6, gen: function () { return divQ(rnd(2, 9), rnd(2, 9)); }, tip: '「7に何をかけると56？」と考えよう。' },
+    { id: 'd2', name: '2けた ÷ 1けた', ex: '84 ÷ 6', sec: 12, gen: function () { var b = rnd(2, 8); return divQ(b, rnd(11, Math.floor(99 / b))); }, tip: 'わりやすい2つの数に分けよう。84÷6 は 60÷6＝10 と 24÷6＝4 で 14。' },
+    { id: 'd3', name: '3けた ÷ 1けた', ex: '378 ÷ 7', sec: 20, gen: function () { var b = rnd(2, 9); return divQ(b, rnd(Math.ceil(100 / b), Math.floor(999 / b))); }, tip: '大きいかたまりから引いていこう。378÷7 は 350÷7＝50 と 28÷7＝4 で 54。' },
+    { id: 'd4', name: '3けた ÷ 2けた（答えが1けた）', ex: '192 ÷ 24', sec: 20, adv: true, gen: function () { var b, q; do { b = rnd2(12, 98); q = rnd(2, 9); } while (b * q < 100); return divQ(b, q); }, tip: '一の位に注目。192÷24 は 4×□ の一の位が 2 になる 3 か 8。大きさから 8。' },
+    { id: 'd5', name: '3〜4けた ÷ 2けた', ex: '782 ÷ 23', sec: 45, adv: true, gen: function () { return divQ(rnd2(11, 39), rnd2(11, 49)); }, tip: '先に何十倍かを見つけよう。782÷23 は 23×30＝690、のこり 92÷23＝4 で 34。' }
+  ]
+};
+var CALC_N = 10, CALC_PASS = 8;
+function calcRec() { var p = prof(); if (!p.calc || typeof p.calc !== 'object') p.calc = {}; return p.calc; }
+function calcPassed() {
+  var r = calcRec();
+  return (prof().flashLevel || 0) + CALC.mul.concat(CALC.div).filter(function (c) { return r[c.id]; }).length;
+}
+function showCalc() {
+  var p = prof(), r = calcRec();
+  function count(k) { return CALC[k].filter(function (c) { return r[c.id]; }).length + ' / ' + CALC[k].length + ' 合格'; }
+  function row(mark, title, note, right, fn) {
+    return h('button', { class: 'item', style: 'min-height:76px', onclick: fn },
+      h('span', { class: 'dg', style: 'font-size:28px;width:44px;text-align:center' }, mark),
+      h('div', { class: 'grow' }, h('b', { style: 'font-size:17px' }, title), h('div', { class: 'sub small' }, note)), h('span', { class: 'chip' }, right));
+  }
+  mount(h('div', { class: 'screen' }, topbar('計算'),
+    h('div', { class: 'card flat small' }, '紙を使わずに、頭の中で計算しよう。'),
+    h('div', { class: 'list' },
+      row(icon('flash'), 'フラッシュ暗算', 'パッと出る数字をたし算', p.flashBest ? p.flashBest : 'ちょうせん', showFlash),
+      row('×', 'かけ算', '九九から 2けた×2けた まで', count('mul'), function () { showCalcLevels('mul'); }),
+      row('÷', 'わり算', '九九のぎゃくから ÷2けた まで', count('div'), function () { showCalcLevels('div'); }))), nav(''));
+}
+function calcTitle(kind) { return kind === 'mul' ? 'かけ算' : 'わり算'; }
+function showCalcLevels(kind) {
+  var p = prof(), r = calcRec();
+  function list(adv) {
+    return h('div', { class: 'list' }, CALC[kind].map(function (c, i) {
+      if (!!c.adv !== adv) return null;
+      return h('button', { class: 'item', onclick: function () { playCalc(kind, i); } },
+        h('b', { class: 'dg', style: 'font-size:17px;width:46px' }, 'Lv.' + (i + 1)),
+        h('div', { class: 'grow' }, h('b', { style: 'font-size:15px' }, c.name), h('div', { class: 'sub small' }, '例：' + c.ex + (p.calcTimer === 'off' ? '' : '・1問' + c.sec + '秒') + (r[c.id] ? '・ベスト ' + r[c.id] + '秒' : ''))),
+        r[c.id] ? h('span', { class: 'chip', style: 'background:var(--green)' }, '合格') : null);
+    }));
+  }
+  mount(h('div', { class: 'screen' }, topbar(calcTitle(kind), showCalc),
+    h('div', { class: 'card flat small' }, CALC_N + '問中' + CALC_PASS + '問以上正解で合格！ どのレベルからでも始められます。' + (kind === 'div' ? '答えはかならずわり切れるよ。' : '')),
+    h('div', { class: 'sub small' }, '1問ごとの時間制限'),
+    h('div', { class: 'tabs' }, [['on', 'あり'], ['off', 'なし']].map(function (m) {
+      return h('button', { class: (p.calcTimer === 'off' ? 'off' : 'on') === m[0] ? 'on' : '', onclick: function () { p.calcTimer = m[0]; flush(true); showCalcLevels(kind); } }, m[1]);
+    })),
+    h('b', { style: 'font-size:17px' }, '基本'), list(false),
+    h('b', { style: 'font-size:17px' }, '応用'), list(true)), nav(''));
+}
+function makeCalcSet(c) {
+  var qs = [], seen = {}, guard = 0;
+  while (qs.length < CALC_N) {
+    var q = c.gen(), k = q[0] + '_' + q[1];
+    if (seen[k] && guard++ < 200) continue;
+    seen[k] = true; qs.push(q);
+  }
+  return qs;
+}
+function playCalc(kind, li) {
+  var c = CALC[kind][li], sign = kind === 'mul' ? ' × ' : ' ÷ ', title = calcTitle(kind) + ' Lv.' + (li + 1);
+  var qs = makeCalcSet(c), n = 0, correct = 0, missed = [], used = 0;
+  var back = function () { showCalcLevels(kind); };
+  function round() {
+    var q = qs[n], val = '', done = false, t0 = Date.now();
+    var expr = h('div', { class: 'flashnum calcq' }, q[0] + sign + q[1]);
+    var out = h('div', { class: 'calcans', 'aria-live': 'polite' }, '？');
+    function press(d) { if (done) return; if (d === 'C') val = ''; else if (d === '←') val = val.slice(0, -1); else if (val.length < 5) val += d; out.textContent = val || '？'; }
+    var pad = h('div', { class: 'keypad' }, ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'C', '0', '←'].map(function (d) { return h('button', { onclick: function () { press(d); }, 'aria-label': d }, d); }));
+    function finish(timeout) {
+      if (done) return;
+      if (!timeout && !val) return;
+      done = true; if (timer) timer.stop();
+      used += Date.now() - t0;
+      var right = val !== '' && Number(val) === q[2];
+      if (right) { correct++; beep('ok'); } else { beep('ng'); missed.push(q); }
+      ok.disabled = true; pad.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+      out.className = 'calcans ' + (right ? 'ok' : 'ng');
+      out.textContent = right ? '○ ' + q[2] : (timeout ? '時間切れ ' : '× ') + '答えは ' + q[2];
+      setTimeout(function () {
+        if (!document.body.contains(out)) return; // とちゅうで戻った
+        n++;
+        if (n < CALC_N) round(); else result();
+      }, right ? 500 : 1800);
+    }
+    var ok = h('button', { class: 'btn', onclick: function () { finish(false); } }, 'こたえる');
+    var timer = prof().calcTimer === 'off' ? null : quizTimer(c.sec, function () { finish(true); });
+    mount(h('div', { class: 'screen', style: 'gap:10px' }, topbar(title, back, h('b', null, (n + 1) + ' / ' + CALC_N)), timer ? timer.el : null, expr, out, pad, ok));
+    if (timer) timer.start();
+  }
+  function result() {
+    var p = prof(), r = calcRec(), pass = correct >= CALC_PASS, sec = Math.max(1, Math.round(used / 1000));
+    var best = pass && (!r[c.id] || sec < r[c.id]), first = pass && !r[c.id];
+    var xp = correct * (li + 2) + (pass ? 10 : 0);
+    if (best) r[c.id] = sec;
+    gain(xp, undefined, { module: calcTitle(kind), detail: 'Lv.' + (li + 1) + ' ' + c.name + (pass ? ' 合格' : ''), count: CALC_N, correct: correct, xp: xp, minutes: Math.max(1, Math.round(used / 60000)) });
+    flush();
+    if (pass) confetti();
+    mount(h('div', { class: 'screen' }, topbar('結果', back),
+      h('div', { class: 'col center', style: 'align-items:center' }, owl(p.avatar, levelInfo(S.student.xp).lv, 100),
+        h('div', { class: 'dg', style: 'font-size:26px' }, pass ? 'Lv.' + (li + 1) + ' 合格！' : 'あとすこし！'),
+        h('div', { style: 'font-weight:800' }, correct + ' / ' + CALC_N + ' 問正解・' + sec + '秒' + (best && !first ? '（ベスト更新！）' : '')), h('div', { class: 'sub' }, '+' + xp + ' XP')),
+      missed.length ? h('div', { class: 'card flat col', style: 'gap:6px' }, h('b', null, 'まちがえた問題'),
+        h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, missed.map(function (q) { return h('span', { class: 'chip', style: 'font-size:15px' }, q[0] + sign + q[1] + ' = ' + q[2]); })),
+        h('div', { class: 'small', style: 'line-height:1.7' }, h('b', null, 'コツ：'), c.tip)) : null,
+      pass && CALC[kind][li + 1] ? h('button', { class: 'btn', onclick: function () { playCalc(kind, li + 1); } }, 'Lv.' + (li + 2) + ' に挑戦') : null,
+      h('button', { class: pass ? 'btn white' : 'btn', onclick: function () { playCalc(kind, li); } }, 'もう一度'),
+      h('button', { class: 'btn white', onclick: back }, 'レベルの一覧へ')));
+  }
+  round();
+}
+
 /* ===== フラッシュ暗算 ===== */
 var FLASH = [
   ['10級', 1, 3, 1500], ['9級', 1, 5, 1200], ['8級', 1, 7, 1000], ['7級', 1, 10, 800], ['6級', 2, 3, 1200],
@@ -1756,7 +1890,7 @@ var FLASH = [
 ];
 function showFlash() {
   var p = prof(), cleared = p.flashLevel || 0;
-  mount(h('div', { class: 'screen' }, topbar('フラッシュ暗算'),
+  mount(h('div', { class: 'screen' }, topbar('フラッシュ暗算', showCalc),
     h('div', { class: 'card flat small' }, '画面にパッと出る数字を、頭の中でたし算しよう。3問すべて正解で合格！（この塾オリジナルの級です）'),
     h('div', { class: 'list' }, FLASH.map(function (f, i) {
       var ok = i < cleared, can = i <= cleared;
