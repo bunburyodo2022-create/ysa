@@ -409,10 +409,11 @@ function levelInfo(xp) {
    R(t) = (1 + 19/81 * t / S)^-0.5 … t日後に思い出せる確率（S=安定度）
    目標定着率 r で次の復習まで I = S * 81/19 * (r^-2 - 1) 日。r=0.9 なら I=S。
    4択は実際より「覚えている」判定になりやすいため、標準は r=0.95、間隔の上限は180日。
-   新しい単語：その場で正解 → 10分後（同じ回の最後）に確認 → 翌日 → 以降は正解ごとに間隔が伸びる。 */
+   新しい英単語：いきなりクイズを出し、最初の1問で正解なら「覚えた」にする（10分後の確認なし。次は あやしい=明日／わかった=3日後／よゆう=7日後）。
+   最初の1問をまちがえた英単語・コアイメージ・古文：その場で正解 → 10分後（同じ回の最後）に確認 → 翌日 → 以降は正解ごとに間隔が伸びる。 */
 var FSRS = (function () {
   var W = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
-  var DECAY = -0.5, FACTOR = 19 / 81, MIN10 = 10 * 60e3;
+  var DECAY = -0.5, FACTOR = 19 / 81, MIN10 = 10 * 60e3, KNOWN_DAYS = [0, 0, 1, 3, 7];
   function R(t, s) { return Math.pow(1 + FACTOR * t / s, DECAY); }
   function ivl(s, r) { return s / FACTOR * (Math.pow(r, 1 / DECAY) - 1); }
   function D0(g) { return clamp(W[4] - (g - 3) * W[5], 1, 10); }
@@ -420,11 +421,16 @@ var FSRS = (function () {
   function sRecall(d, s, r, g) { return s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp((1 - r) * W[10]) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1)); }
   function sForget(d, s, r) { return Math.min(s, W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14])); }
   // card: [s, d, due(日), reps, lapses, last(日), state(0新規/学習中 1復習 2再学習), step, dueTs(ms)]
-  function grade(card, g, ret, nowMs) {
+  // known=true：はじめて見る単語を、意味を見る前のクイズで正解した（もう知っていた）
+  function grade(card, g, ret, nowMs, known) {
     nowMs = nowMs || Date.now();
     var today = jstDay(nowMs);
     var c = card ? card.slice() : [0, 0, today, 0, 0, today, 0, 0, 0];
     var res = { requeue: false, days: 0, graduated: false };
+    if (known && !card && g > 1) {
+      c[0] = W[g - 1]; c[1] = D0(g); c[3] = 1; c[6] = 1; res.days = KNOWN_DAYS[g]; c[2] = today + res.days; res.graduated = true;
+      return { card: c, info: res };
+    }
     if (c[6] === 0 || c[6] === 2) {
       if (g === 1) { c[7] = 0; c[8] = nowMs + 60e3; res.requeue = true; }
       else if (c[7] === 0) { c[7] = 1; c[8] = nowMs + MIN10; res.requeue = true; }
@@ -450,8 +456,8 @@ var FSRS = (function () {
     c[3]++; c[5] = today; c[2] = today + days; res.days = days;
     return { card: c, info: res };
   }
-  function preview(card, ret) {
-    return [2, 3, 4].map(function (g) { var x = grade(card, g, ret, Date.now()); return x.info.requeue ? '10分後' : x.info.days === 1 ? '明日' : x.info.days + '日後'; });
+  function preview(card, ret, known) {
+    return [2, 3, 4].map(function (g) { var x = grade(card, g, ret, Date.now(), known); return x.info.requeue ? '10分後' : x.info.days === 1 ? '明日' : x.info.days + '日後'; });
   }
   function isDue(c, nowMs, ahead) {
     if (!c) return false;
@@ -781,7 +787,8 @@ function startSession(opt) {
   }
   var queue = [];
   var dq = shuffle(due).map(function (id) { return { kind: 'quiz', id: id }; });
-  var nq = news.map(function (n) { return { kind: 'intro', id: n.id, key: n.key }; });
+  // 英単語は意味を見せずにまずクイズ（first）。正解ならもう覚えたことにし、まちがえたら意味のカードを出す
+  var nq = news.map(function (n) { return MAP[n.id].deck === 'en' ? { kind: 'quiz', id: n.id, key: n.key, isNew: true, first: true } : { kind: 'intro', id: n.id, key: n.key }; });
   // 復習2つ→新出1つ のリズムで混ぜる
   while (dq.length || nq.length) {
     if (dq.length) queue.push(dq.shift());
@@ -850,8 +857,7 @@ function showIntro(it) {
       if (e.currentTarget.disabled) return;
       e.currentTarget.disabled = true;
       Q.queue.splice(Math.min(2, Q.queue.length), 0, { kind: 'quiz', id: it.id, isNew: true, key: it.key });
-      Q.total++;
-      addNewToday(it.key);
+      if (!it.counted) { Q.total++; addNewToday(it.key); }
       nextStep();
     } }, '覚えた！ → クイズへ')));
 }
@@ -954,6 +960,10 @@ function showQuiz(it) {
     setTimeout(function () { fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
   }
   var answerArea = h('div', { class: 'col' }, optBtns);
+  if (it.first && !qz.type) {
+    var dunno = h('button', { class: 'btn white plain small', style: 'width:100%', onclick: function () { answer('', null); } }, 'わからない');
+    optBtns.push(dunno); answerArea.appendChild(dunno);
+  }
   if (qz.type) answerArea = typeBox(qz.answer, function (ok, close, timedOut) {
     if (timer) timer.stop();
     var ms = Date.now() - t0;
@@ -972,7 +982,7 @@ function showQuiz(it) {
     sessionHeader(it, label),
     timer ? timer.el : null,
     h('div', { class: 'card', style: 'padding:22px 16px' }, qz.prompt),
-    h('div', { class: 'sub' }, qz.ask),
+    h('div', { class: 'sub' }, qz.ask + (it.first ? '（知っていたら、もう覚えた単語になるよ）' : '')),
     answerArea,
     fb));
   if (qz.type) setTimeout(function () { var el = app.querySelector('input.typein'); if (el) el.focus(); }, 80);
@@ -1025,10 +1035,10 @@ function feedback(it, qz, ok, ms) {
   var box = h('div', { class: 'card dark col', style: 'gap:10px;margin-top:4px' },
     h('div', { style: 'font-size:15px;line-height:1.6' }, info));
   if (!ok) {
-    box.appendChild(h('div', { class: 'small', style: 'color:#FFB547;font-weight:800' }, 'まちがえた言葉は、この回の最後にもう一度出てくるよ'));
+    box.appendChild(h('div', { class: 'small', style: 'color:#FFB547;font-weight:800' }, it.first ? 'つぎのカードで意味をおぼえよう' : 'まちがえた言葉は、この回の最後にもう一度出てくるよ'));
     box.appendChild(h('button', { class: 'btn', onclick: function () { rate(it, 1, ms); } }, 'つぎへ'));
   } else {
-    var pv = FSRS.preview(card, ret);
+    var pv = FSRS.preview(card, ret, it.first);
     box.appendChild(h('div', { class: 'small', style: 'color:#E6E7F7;font-weight:700' }, 'どれくらい自信があった？（次の復習日が変わります）'));
     box.appendChild(h('div', { class: 'rate' },
       h('button', { style: 'background:#FFB547', onclick: function () { rate(it, 2, ms); } }, 'あやしい', h('small', null, pv[0])),
@@ -1045,7 +1055,8 @@ function rate(it, g, ms) {
   Q.rated = true;
   var m = MAP[it.id];
   var before = cardOf(it.id);
-  var res = FSRS.grade(before, g, S.settings.retention || 0.95);
+  var res = FSRS.grade(before, g, S.settings.retention || 0.95, undefined, it.first);
+  if (it.first) addNewToday(it.key);
   S.srs[m.deck][it.id] = res.card;
   markDeck(m.deck);
   Q.done++;
@@ -1055,7 +1066,11 @@ function rate(it, g, ms) {
   gain(xp);
   if (res.info.requeue) {
     Q.later.push({ kind: 'quiz', id: it.id, ready: res.card[8] });
-    if (g === 1) { Q.queue.splice(Math.min(4, Q.queue.length), 0, { kind: 'quiz', id: it.id }); Q.later.pop(); }
+    if (g === 1) {
+      Q.later.pop();
+      if (it.first) Q.queue.unshift({ kind: 'intro', id: it.id, key: it.key, counted: true });
+      else Q.queue.splice(Math.min(4, Q.queue.length), 0, { kind: 'quiz', id: it.id });
+    }
     Q.total++;
   }
   nextStep();
@@ -1586,6 +1601,25 @@ function ytId(url) {
   var m = String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 }
+/* 動画のレベル＝話されている英語の難しさ。「多聴」シートのレベル欄が下の名前ならそれを使い、なければ VIDEO_LV（YouTubeのID→レベル）を見る */
+var VIDEO_LEVELS = ['英検3級', '英検準2級', '準2級プラス', '英検2級', '2級より上'];
+// 2026-12 に英文の字幕から、1文の長さ・単語の長さ・めずらしい単語の割合を測って決めた目安
+var VIDEO_LV = {
+  bw5tzcoEG88: 1, '8EtdC9Bjubk': 1, hrISPUpa3sc: 2,
+  TjPFZaMe2yw: 3, yOgAbKJGrTA: 3, aDblEBU41nA: 3, nBVuemyrMgE: 3, dkocGur84i8: 3,
+  fqL9dt6QHWg: 4, mA1lnxfqHk8: 4
+};
+// YouTubeに日本語字幕があるか（true/false）。ここにない動画（先生が追加したもの）は不明
+var VIDEO_JA = {
+  TjPFZaMe2yw: true, yOgAbKJGrTA: true, mA1lnxfqHk8: false, aDblEBU41nA: false, nBVuemyrMgE: false,
+  hrISPUpa3sc: false, bw5tzcoEG88: false, '8EtdC9Bjubk': false, dkocGur84i8: false, fqL9dt6QHWg: false
+};
+function videoLevel(v) {
+  var i = VIDEO_LEVELS.indexOf(v.level);
+  if (i >= 0) return i;
+  i = VIDEO_LV[ytId(v.url)];
+  return i === undefined ? -1 : i;
+}
 function showListening() {
   var p = prof(), done = p.watched || [];
   var types = {};
@@ -1593,31 +1627,73 @@ function showListening() {
   var order = ['TED-Ed', 'アニメ', 'その他'].concat(Object.keys(types).filter(function (t) { return ['TED-Ed', 'アニメ', 'その他'].indexOf(t) < 0; }));
   mount(h('div', { class: 'screen' }, topbar('多聴'),
     h('div', { class: 'stat', style: 'background:#DCE6FF' }, h('div', { class: 'sub small' }, 'これまでに聞いた時間'), h('b', null, (p.listenMin || 0) + ' 分')),
-    h('div', { class: 'card flat small' }, 'コツ：1回目は字幕なしで雰囲気をつかみ、2回目は英語字幕で。全部わからなくても大丈夫。たくさん聞くことが大事です。'),
+    h('div', { class: 'card flat small' }, 'コツ：1回目は字幕なしで雰囲気をつかみ、2回目は英語字幕で。むずかしいときは日本語字幕で内容をつかんでから、もう一度英語で。全部わからなくても大丈夫。たくさん聞くことが大事です。'),
     order.filter(function (t) { return types[t]; }).map(function (t) {
-      return h('div', { class: 'col' }, h('b', { style: 'font-size:17px' }, t),
-        h('div', { class: 'list' }, types[t].map(function (v) {
+      var mine = VIDEO_LEVELS.indexOf(p.engLevel ? DECKS[p.engLevel].name : '');
+      var groups = VIDEO_LEVELS.map(function (n, i) { return [n, i]; }).concat([['レベル未設定', -1]]).map(function (g) {
+        return { name: g[0], lv: g[1], list: types[t].filter(function (v) { return videoLevel(v) === g[1]; }) };
+      }).filter(function (g) { return g.list.length; });
+      return h('div', { class: 'col' }, h('b', { style: 'font-size:17px' }, t), groups.map(function (g) {
+        return [h('div', { class: 'row', style: 'gap:6px;margin-top:4px' }, h('span', { class: 'chip blue' }, g.name), g.lv >= 0 && g.lv === mine ? h('span', { class: 'chip gold' }, 'あなたのレベル') : null),
+        h('div', { class: 'list' }, g.list.map(function (v) {
           var id = ytId(v.url);
           return h('button', { class: 'item', onclick: function () { openVideo(v); } },
             id ? h('img', { src: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg', alt: '', style: 'width:96px;height:54px;object-fit:cover;border-radius:8px;border:2px solid var(--ink);flex-shrink:0' }) : null,
-            h('div', { class: 'grow' }, h('b', { style: 'font-size:15px;line-height:1.3;display:block' }, v.title), h('div', { class: 'sub small' }, v.min + '分' + (v.level ? '・' + v.level : '') + (v.note ? '・' + v.note : ''))),
+            h('div', { class: 'grow' }, h('b', { style: 'font-size:15px;line-height:1.3;display:block' }, v.title), h('div', { class: 'sub small' }, v.min + '分' + (v.note ? '・' + v.note : '') + (VIDEO_JA[id] ? '・日本語字幕あり' : ''))),
             done.indexOf(v.id) >= 0 ? h('span', { class: 'chip', style: 'background:var(--green)' }, '済') : null);
-        })));
+        }))];
+      }));
     }),
     !S.content.videos.length ? h('div', { class: 'card flat sub center' }, '動画は先生が追加します。') : null), nav(''));
 }
+/* YouTubeの再生画面に字幕の種類を伝える。日本語字幕がない動画は、英語字幕をYouTubeの自動翻訳で日本語にする */
+function ccTrack(cc, id) {
+  if (cc === 'off') return {};
+  if (cc === 'ja' && !VIDEO_JA[id]) return { languageCode: 'en', translationLanguage: { languageCode: 'ja', languageName: '日本語' } };
+  return { languageCode: cc };
+}
 function openVideo(v) {
   var id = ytId(v.url);
-  var cc = store('cc') !== 'off';
-  var frameBox = h('div', { class: 'video' });
+  var cc = store('cc'); cc = cc === 'off' || cc === 'ja' ? cc : 'en';
+  var frameBox = h('div', { class: 'video' }), YT = 'https://www.youtube-nocookie.com', sendCc = function () { };
   function drawFrame() {
     frameBox.innerHTML = '';
     if (!id) { frameBox.appendChild(h('div', { style: 'color:#fff;padding:20px' }, 'このURLは再生できません。')); return; }
     if (window.__demo) { frameBox.appendChild(h('div', { style: 'color:#fff;padding:20px;display:flex;align-items:center;justify-content:center;height:100%;text-align:center;font-weight:800;line-height:1.7' }, 'お試し版では動画を再生できません。', h('br'), '本番では、このページの中でそのまま再生されます（YouTubeには移動しません）。')); return; }
-    frameBox.appendChild(h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1&hl=en' + (cc ? '&cc_load_policy=1&cc_lang_pref=en' : ''), title: v.title, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true }));
+    var fr = h('iframe', { src: YT + '/embed/' + id + '?rel=0&playsinline=1&enablejsapi=1' + (/^http/.test(location.origin) ? '&origin=' + encodeURIComponent(location.origin) : '') + '&hl=' + (cc === 'ja' ? 'ja' : 'en') + (cc !== 'off' ? '&cc_load_policy=1&cc_lang_pref=' + cc : ''), title: v.title, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true });
+    var sent = 0;
+    function post(o) { try { fr.contentWindow.postMessage(JSON.stringify(o), YT); } catch (e) { } }
+    sendCc = function () {
+      post({ event: 'command', func: 'loadModule', args: ['captions'] });
+      setTimeout(function () { post({ event: 'command', func: 'setOption', args: ['captions', 'track', ccTrack(cc, id)] }); }, 500);
+    };
+    fr.addEventListener('load', function () { post({ event: 'listening', id: 1 }); });
+    // 広告が終わって本編が動きだしたら字幕を指定する（読みこみが遅いときのため2回）
+    window.addEventListener('message', function onMsg(e) {
+      if (!document.body.contains(fr)) { window.removeEventListener('message', onMsg); return; }
+      if (e.origin !== YT || e.source !== fr.contentWindow || sent >= 2) return;
+      var d; try { d = JSON.parse(e.data); } catch (err) { return; }
+      var t = d && d.info && d.info.currentTime;
+      if (t > (sent ? 3 : 0.2)) { sent++; sendCc(); }
+    });
+    frameBox.appendChild(fr);
   }
   drawFrame();
-  var ccBtn = h('button', { class: 'btn small white plain', onclick: function () { cc = !cc; store('cc', cc ? 'on' : 'off'); ccBtn.textContent = cc ? '英語字幕：あり' : '英語字幕：なし'; drawFrame(); } }, cc ? '英語字幕：あり' : '英語字幕：なし');
+  var ccTabs = h('div', { class: 'tabs' }, [['off', 'なし'], ['en', '英語'], ['ja', '日本語']].map(function (o) {
+    return h('button', { class: cc === o[0] ? 'on' : '', onclick: function (e) {
+      if (cc === o[0]) return;
+      cc = o[0]; store('cc', cc);
+      ccTabs.querySelectorAll('button').forEach(function (b) { b.className = b === e.currentTarget ? 'on' : ''; });
+      sendCc(); drawCcNote();
+    } }, o[1]);
+  }));
+  var ccNote = h('div', { class: 'sub small' });
+  function drawCcNote() {
+    ccNote.textContent = cc === 'ja' && VIDEO_JA[id] === false
+      ? 'この動画の日本語字幕は、YouTubeの自動翻訳です。まちがいもあるので、だいたいの内容をつかむのに使ってね。'
+      : '字幕が変わらないときは、動画の中の歯車 →「字幕」から選んでね。';
+  }
+  drawCcNote();
   var t0 = Date.now();
   var kw = v.keywords ? h('div', { class: 'card flat col', style: 'gap:6px;background:#DCE6FF' },
     h('b', null, '見る前に：キーワード'),
@@ -1636,7 +1712,9 @@ function openVideo(v) {
     h('b', { style: 'font-size:18px;line-height:1.35' }, v.title),
     kw,
     frameBox,
-    h('div', { class: 'row' }, ccBtn, h('span', { class: 'grow' }), h('span', { class: 'sub small' }, '約' + v.min + '分')),
+    h('div', { class: 'row sub small' }, h('span', { class: 'grow' }, '字幕'), h('span', null, '約' + v.min + '分')),
+    ccTabs,
+    ccNote,
     v.note ? h('div', { class: 'card flat small' }, v.note) : null,
     sumBox,
     h('button', { class: 'btn green', onclick: function () { videoDone(v, t0); } }, '見終わった！')));
@@ -2048,6 +2126,7 @@ function adVideos(d) {
   var url = h('input', { class: 'field', id: 'vu', placeholder: 'https://www.youtube.com/watch?v=…' });
   var title = h('input', { class: 'field', id: 'vt' });
   var type = h('select', { class: 'field', id: 'vty' }, ['TED-Ed', 'アニメ', 'その他'].map(function (t) { return h('option', null, t); }));
+  var level = h('select', { class: 'field', id: 'vl' }, [''].concat(VIDEO_LEVELS).map(function (t) { return h('option', { value: t }, t || '未設定'); }));
   var min = h('input', { class: 'field', id: 'vm', type: 'number', min: 1, value: 5 });
   var note = h('input', { class: 'field', id: 'vn', placeholder: '例：英語字幕で2回見よう' });
   var summary = h('textarea', { class: 'field', id: 'vs', rows: 4, placeholder: '動画の内容を日本語で2〜4文で（生徒は見終わったあとに確認できます）' });
@@ -2056,7 +2135,7 @@ function adVideos(d) {
   return h('div', { class: 'col', style: 'gap:14px' },
     h('form', { class: 'card col', style: 'max-width:560px', onsubmit: function (e) {
       e.preventDefault(); btn.disabled = true;
-      call('adminAddVideo', { token: S.admin, url: url.value, title: title.value, type: type.value, min: min.value, note: note.value, summary: summary.value, keywords: keywords.value })
+      call('adminAddVideo', { token: S.admin, url: url.value, title: title.value, type: type.value, level: level.value, min: min.value, note: note.value, summary: summary.value, keywords: keywords.value })
         .then(function () { toast('追加しました'); adminHome('videos'); }).catch(function (err) { btn.disabled = false; toast(err.message, true); });
     } },
       h('b', { class: 'dg', style: 'font-size:18px' }, '動画を追加'),
@@ -2064,6 +2143,7 @@ function adVideos(d) {
       h('label', { class: 'lb', for: 'vu' }, 'YouTubeのURL'), url,
       h('label', { class: 'lb', for: 'vt' }, 'タイトル'), title,
       h('div', { class: 'row' }, h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'vty' }, '種類'), type), h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'vm' }, '長さ（分）'), min)),
+      h('label', { class: 'lb', for: 'vl' }, '英語のレベル'), level,
       h('label', { class: 'lb', for: 'vn' }, 'メモ（生徒に表示）'), note,
       h('label', { class: 'lb', for: 'vs' }, '内容の要約'), summary,
       h('label', { class: 'lb', for: 'vk' }, '見る前のキーワード'), keywords, btn),
