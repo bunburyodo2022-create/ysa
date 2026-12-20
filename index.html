@@ -2411,7 +2411,14 @@ var AD = null;
 function adminHome(tab) {
   loading('データを集計しています…');
   call('adminData', { token: S.admin }).then(function (d) { AD = d; adminRender(tab || 'students'); })
-    .catch(function (e) { toast(e.message, true); S.admin = null; store('admin', null); showAdminLogin(); });
+    .catch(function (e) {
+      toast(e.message, true);
+      if (/ログイン|期限/.test(e.message)) { S.admin = null; store('admin', null); showAdminLogin(); return; }
+      // 電波が悪いだけのときはログイン状態を消さずに、読みこみ直せるようにする
+      mount(h('div', { class: 'screen', style: 'justify-content:center;min-height:100vh' },
+        h('div', { class: 'card col' }, h('b', null, '読みこめませんでした'), h('div', { class: 'sub small' }, e.message),
+          h('button', { class: 'btn blue', onclick: function () { adminHome(tab); } }, 'もう一度読みこむ'))));
+    });
 }
 function adminRender(tab) {
   var d = AD;
