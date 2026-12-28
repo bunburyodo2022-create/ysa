@@ -1659,7 +1659,7 @@ function showHome() {
   });
   if (missions.length === 1) {
     var g = st.grade || '';
-    var sub = p.engLevel || (/中[12]/.test(g) ? 'eiken3' : /中3|高1/.test(g) ? 'pre2' : /高[23]/.test(g) ? 'eiken2' : 'eiken3');
+    var sub = p.engLevel || (/中[12]/.test(g) ? 'eiken3' : /中3|高1/.test(g) ? 'pre2' : /高[23]|既卒/.test(g) ? 'eiken2' : 'eiken3');
     var lf = Math.max(0, (S.settings.newPerDay || 10) - newToday(sub));
     missions.push({ label: '新しい単語（' + DECKS[sub].name + '）', value: lf ? lf + '語' : 'クリア', done: !lf, sub: sub });
   }

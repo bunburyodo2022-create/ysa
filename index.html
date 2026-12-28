@@ -1653,7 +1653,7 @@ function showHome() {
   });
   if (missions.length === 1) {
     var g = st.grade || '';
-    var sub = p.engLevel || (/中[12]/.test(g) ? 'eiken3' : /中3|高1/.test(g) ? 'pre2' : /高[23]/.test(g) ? 'eiken2' : 'eiken3');
+    var sub = p.engLevel || (/中[12]/.test(g) ? 'eiken3' : /中3|高1/.test(g) ? 'pre2' : /高[23]|既卒/.test(g) ? 'eiken2' : 'eiken3');
     var lf = Math.max(0, (S.settings.newPerDay || 10) - newToday(sub));
     missions.push({ label: '新しい単語（' + DECKS[sub].name + '）', value: lf ? lf + '語' : 'クリア', done: !lf, sub: sub });
   }
@@ -2451,7 +2451,7 @@ function showShop() {
     section('からだの色', 'c', AV.colors, true), section('ぼうし', 'h', AV.hats), section('アイテム', 'i', AV.items)), nav('me'));
 }
 /* ===== 講師画面 ===== */
-var GRADES = ['中1', '中2', '中3', '高1', '高2', '高3', 'その他'];
+var GRADES = ['中1', '中2', '中3', '高1', '高2', '高3', '既卒', 'その他'];
 var ENG_OPTS = [['', '（生徒が決める）'], ['eiken3', '英検3級'], ['pre2', '英検準2級'], ['pre2plus', '準2級プラス'], ['eiken2', '英検2級']];
 function engSelect(id, val) { return h('select', { class: 'field', id: id, style: 'min-height:40px;padding:4px 8px' }, ENG_OPTS.map(function (o) { return h('option', { value: o[0], selected: (val || '') === o[0] }, o[1]); })); }
 function readSelect(id, val) { var a = []; for (var i = 1; i <= 15; i++) a.push(h('option', { value: i, selected: Number(val || 1) === i }, 'Lv.' + i)); return h('select', { class: 'field', id: id, style: 'min-height:40px;padding:4px 8px' }, a); }
@@ -2565,7 +2565,7 @@ function adManage(d) {
     } },
       h('b', { class: 'dg', style: 'font-size:18px' }, '生徒を登録'),
       h('label', { class: 'lb', for: 'sn' }, '名前（ログインに使います。同じ名前は登録できません）'), name,
-      h('label', { class: 'lb', for: 'sg' }, '学年'), grade,
+      h('label', { class: 'lb', for: 'sg' }, '学年（4月1日に自動で1つ上がります）'), grade,
       h('label', { class: 'lb', for: 'sp' }, '最初のパスワード'), pw,
       h('div', { class: 'row' }, h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'se' }, '英単語のスタート'), eng), h('div', { class: 'col grow' }, h('label', { class: 'lb', for: 'sr' }, '多読のスタート'), read)),
       h('div', { class: 'sub small' }, '「生徒が決める」にすると、生徒は最初にレベルチェックを受けて自分で決めます。'), btn),
@@ -2573,7 +2573,16 @@ function adManage(d) {
       h('thead', null, h('tr', null, ['名前', '学年', '状態', 'レベルチェック', '英単語のレベル', '多読のレベル', '', 'マイ単語', '', ''].map(function (x) { return h('th', null, x); }))),
       h('tbody', null, d.students.map(function (s, idx) {
         var es = engSelect('le' + idx, s.engLevel), rs = readSelect('lr' + idx, s.readLevel);
-        return h('tr', null, h('td', { style: 'font-weight:800' }, s.name), h('td', null, s.grade || '—'), h('td', null, s.active ? '利用中' : '停止中'),
+        var gs = h('select', { class: 'field', style: 'width:auto', 'aria-label': s.name + ' さんの学年', onchange: function () {
+          call('adminSetGrade', { token: S.admin, id: s.id, grade: gs.value }).then(function () { s.grade = gs.value; toast(s.name + ' さんの学年を' + gs.value + 'にしました'); }).catch(function (e) { gs.value = s.grade; toast(e.message, true); });
+        } }, (GRADES.indexOf(s.grade) < 0 ? [s.grade] : []).concat(GRADES).map(function (g) { return h('option', { value: g, selected: g === s.grade }, g || '—'); }));
+        return h('tr', null, h('td', { style: 'font-weight:800;white-space:nowrap' }, s.name + ' ', h('button', { class: 'btn small white plain', onclick: function () {
+            ask(s.name + ' さんの新しい名前（次のログインから、この名前を使います）', '変更する', s.name).then(function (nn) {
+              nn = String(nn || '').trim();
+              if (!nn || nn === s.name) return;
+              call('adminRenameStudent', { token: S.admin, id: s.id, name: nn }).then(function () { toast('名前を変えました：' + nn); adminHome('manage'); }).catch(function (e) { toast(e.message, true); });
+            });
+          } }, '名前を変更')), h('td', null, gs), h('td', null, s.active ? '利用中' : '停止中'),
           h('td', { class: 'small' }, s.placed ? (ENG_OPTS.filter(function (o) { return o[0] === s.placed.eng; })[0] || ['', ''])[1] + '・Lv.' + s.placed.read : '未受験'),
           h('td', null, es), h('td', null, rs),
           h('td', null, h('button', { class: 'btn small plain', onclick: function () {
