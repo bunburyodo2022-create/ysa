@@ -1715,7 +1715,7 @@ function refresh() {
     });
   }).catch(function (e) {
     if (S.token !== tok) return;
-    if (/ログイン|期限|使えません/.test(e.message)) { keep(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(e.message); }
+    if (/ログイン|期限|使えません/.test(e.message)) { keep(); store('token', null); store('state', null); dropKept(); S.token = null; netBar(); showLogin(e.message); }
     else if (e.net) { S.offline = true; netBar(); }
   }).then(function () { fresh = null; });
 }
@@ -1729,6 +1729,20 @@ function keepBooks() {
     store('booksCv', null); store('books', JSON.stringify(m)); store('booksCv', cv);
   }).catch(function () { }); // 次に開いたときにもう一度
 }
+/* ----- 前回の内容をすぐ出して、裏で最新に入れかえる（ランキング・日記） ----- */
+function fetchKept(k, action, payload) {
+  var tok = S.token;
+  return call(action, Object.assign({ token: tok }, payload)).then(function (d) { if (S.token === tok) store(k, JSON.stringify({ tk: tok, d: d })); return d; });
+}
+function showKept(holder, k, action, payload, draw, valid) {
+  var x = savedJson(k), old = x && x.tk === S.token && (!valid || valid(x.d)) ? x.d : null;
+  var note = h('div', { class: 'sub small center', role: 'status' }, '最新にしています…');
+  function put(d) { holder.innerHTML = ''; add(holder, [note, draw(d)]); }
+  if (old) put(old);
+  flush().then(function () { return fetchKept(k, action, payload); }).then(function (d) { note.textContent = '最新の内容です'; put(d); })
+    .catch(function (e) { if (old) note.textContent = '前回の内容です。' + e.message; else { holder.innerHTML = ''; holder.appendChild(h('div', { class: 'card flat' }, e.message)); } });
+}
+function dropKept() { ['rank_week', 'rank_month', 'diary'].forEach(function (k) { store(k, null); }); }
 function start(d) {
   S.token = d.token || S.token;
   var box = savedJson('out_' + d.student.id) || [], old = savedJson('pending');
@@ -1774,7 +1788,7 @@ function start(d) {
   if (!d.local) S.offline = S.stale = false;
   keep(); netBar();
   showHome();
-  if (!d.local) keepBooks();
+  if (!d.local) { keepBooks(); setTimeout(function () { if (S.token && !offline()) fetchKept('rank_week', 'ranking', { period: 'week' }).then(function () { return fetchKept('rank_month', 'ranking', { period: 'month' }); }).catch(function () { }); }, 1500); } // ランキングを先に取っておく
 }
 
 /* ===== ホーム ===== */
@@ -2075,16 +2089,19 @@ function bookDiary(b, minutes, correct) {
       h('label', { class: 'lb' }, 'ひとこと'), memo), saveBtn));
 }
 function showDiary() {
-  loading();
-  call('myDiary', { token: S.token }).then(function (list) {
-    mount(h('div', { class: 'screen' }, topbar('読書・視聴日記', showReading),
-      list.length ? h('div', { class: 'list' }, list.map(function (d) {
-        return h('div', { class: 'card flat', style: 'background:' + (d.type === '多読' ? '#FFE3B0' : '#DCE6FF') },
-          h('div', { class: 'row small', style: 'font-weight:800' }, h('span', { class: 'grow' }, d.date.slice(5).replace('-', '/') + '　' + d.type + '　' + d.title), d.rating ? h('span', { style: 'color:#C0392B' }, '★★★★★'.slice(0, d.rating) + '☆☆☆☆☆'.slice(0, 5 - d.rating)) : null),
-          h('div', { class: 'small sub' }, d.type === '多読' ? fmt(d.words) + '語' : d.minutes + '分'),
-          d.comment ? h('div', { style: 'font-size:15px;margin-top:4px' }, d.comment) : null);
-      })) : h('div', { class: 'card flat sub center' }, 'まだ日記がありません。本を読んだり動画を見たりすると、ここにたまっていきます。')), nav('me'));
-  }).catch(function (e) { toast(e.message, true); showHome(); });
+  var holder = h('div', { class: 'col' }, h('div', { class: 'spin' }));
+  mount(h('div', { class: 'screen' }, topbar('読書・視聴日記', showReading), holder), nav('me'));
+  showKept(holder, 'diary', 'myDiary', {}, function (list) {
+    // まだ送っていない日記も出す
+    var mine = S.outbox.concat({ day: dayStr(S.pending.day), diary: S.pending.diary }).reduce(function (a, b) { return a.concat((b.diary || []).map(function (d) { return Object.assign({ date: b.day }, d); })); }, []);
+    list = mine.reverse().concat(list);
+    return list.length ? h('div', { class: 'list' }, list.map(function (d) {
+      return h('div', { class: 'card flat', style: 'background:' + (d.type === '多読' ? '#FFE3B0' : '#DCE6FF') },
+        h('div', { class: 'row small', style: 'font-weight:800' }, h('span', { class: 'grow' }, d.date.slice(5).replace('-', '/') + '　' + d.type + '　' + d.title), d.rating ? h('span', { style: 'color:#C0392B' }, '★★★★★'.slice(0, d.rating) + '☆☆☆☆☆'.slice(0, 5 - d.rating)) : null),
+        h('div', { class: 'small sub' }, d.type === '多読' ? fmt(d.words) + '語' : d.minutes + '分'),
+        d.comment ? h('div', { style: 'font-size:15px;margin-top:4px' }, d.comment) : null);
+    })) : h('div', { class: 'card flat sub center' }, 'まだ日記がありません。本を読んだり動画を見たりすると、ここにたまっていきます。');
+  });
 }
 
 /* ===== 多聴 ===== */
@@ -2470,19 +2487,19 @@ function showRanking() {
     h('button', { class: period === 'month' ? 'on' : '', onclick: function () { S.rankPeriod = 'month'; showRanking(); } }, '月間'));
   mount(h('div', { class: 'screen' }, topbar('ランキング'), tabs, holder,
     h('p', { class: 'sub small center', style: 'margin:0' }, 'XPは学習した量で増えます。正解率ではなく「続けた人」が上に行けます。')), nav('rank'));
-  flush().then(function () { return call('ranking', { token: S.token, period: period }); }).then(function (r) {
-    holder.innerHTML = '';
-    holder.appendChild(h('div', { class: 'sub small' }, r.from.slice(5).replace('-', '/') + ' からの合計'));
-    r.list.forEach(function (x) {
+  showKept(holder, 'rank_' + period, 'ranking', { period: period }, function (r) {
+    return [h('div', { class: 'sub small' }, r.from.slice(5).replace('-', '/') + ' からの合計')].concat(r.list.map(function (x) {
       var me = x.id === S.student.id;
-      holder.appendChild(h('div', { class: 'row', style: 'gap:10px;padding:6px 12px;border:' + (me ? '3px' : '2px') + ' solid var(--ink);border-radius:16px;background:' + (me ? 'var(--orange)' : x.rank <= 3 ? '#FFF3DD' : '#fff') + (me ? ';box-shadow:3px 3px 0 var(--ink)' : '') },
+      return h('div', { class: 'row', style: 'gap:10px;padding:6px 12px;border:' + (me ? '3px' : '2px') + ' solid var(--ink);border-radius:16px;background:' + (me ? 'var(--orange)' : x.rank <= 3 ? '#FFF3DD' : '#fff') + (me ? ';box-shadow:3px 3px 0 var(--ink)' : '') },
         h('span', { class: 'dg', style: 'font-size:20px;width:30px;text-align:center' }, x.rank),
         owl(x.avatar, x.level, 38),
         h('span', { class: 'grow', style: 'font-weight:800;font-size:16px' }, x.name + (me ? '（あなた）' : ''), x.tutor ? h('span', { class: 'chip blue', style: 'margin-left:6px' }, '講師') : null),
-        h('span', { style: 'font-weight:800' }, fmt(x.xp) + ' XP')));
-    });
-  }).catch(function (e) { holder.innerHTML = ''; holder.appendChild(h('div', { class: 'card flat' }, e.message)); });
+        h('span', { style: 'font-weight:800' }, fmt(x.xp) + ' XP'));
+    }));
+  }, function (r) { return r.from === rankFrom(period); });
 }
+/** 今週・今月の始まりの日（Code.gs の periodStart_ と同じ）。前の週・月の順位は出さない */
+function rankFrom(period) { var d = jstDay(); return period === 'month' ? dayStr(d).slice(0, 8) + '01' : dayStr(d - (d + 3) % 7); }
 
 /* ===== マイページ・ショップ ===== */
 function showMypage() {
@@ -2526,7 +2543,7 @@ function showMypage() {
       if (netOff()) { toast('先に「電波（通信）」を「使う」にもどしてね', true); return; }
       flush().then(function () { return ask(S.outbox.length || hasPending() ? 'まだ送っていない記録があります。電波のよい場所で、もう一度この端末でログインすると送られます。ログアウトしますか？' : 'ログアウトしますか？', 'ログアウト'); }).then(function (ok) {
         if (!ok) return;
-        flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { keep(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(); });
+        flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { keep(); dropKept(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(); });
       });
     } }, 'ログアウト')), nav('me'));
 }
