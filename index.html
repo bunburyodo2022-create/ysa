@@ -151,6 +151,7 @@ table.t tr.click:hover td{background:#FFF3DD}
 @keyframes lvhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px) scale(1.06)}60%{transform:translateY(0) scale(.96,1.04)}}
 @keyframes lvglow{to{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.lvrays,.lvhop,.lvtitle,.lvcard,.qtimer.hurry b{animation:none}}
+#netbar{position:sticky;top:0;z-index:40;background:var(--ink);color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -161,7 +162,7 @@ table.t tr.click:hover td{background:#FFF3DD}
 var YSA_LOGO = "data:image/webp;base64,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";
 /* ===== 基本ツール ===== */
 var app = document.getElementById('app');
-var S = { token: null, admin: null, student: null, settings: {}, srs: {}, content: null, assignments: [], week: {}, pending: { xp: 0, coins: 0, logs: [], decks: {} }, sound: true };
+var S = { token: null, admin: null, student: null, settings: {}, srs: {}, content: null, assignments: [], week: {}, pending: newPending(), outbox: [], sound: true };
 var MAP = {}; // id -> {deck, item}
 
 function h(tag, attrs) {
@@ -224,17 +225,18 @@ function loading(msg) { mount(h('div', { class: 'screen' }, h('div', { class: 's
 
 function call(action, payload) {
   var NET = '通信できませんでした。電波のよい場所でもう一度ためしてね。';
+  function netErr(m) { var e = new Error(m); e.net = true; return e; } // 電波・サーバーに届かないエラーの印
   if (window.YSA_API && !(window.google && google.script && google.script.run)) {
     // 外部に置いた画面：Apps Script の doPost に送る（Googleのログイン情報は送らない）
     var body = JSON.stringify({ action: action, payload: JSON.stringify(payload || {}) });
     return fetch(window.YSA_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, credentials: 'omit', redirect: 'follow' })
-      .then(function (res) { if (!res.ok) throw new Error(NET); return res.text(); }, function () { throw new Error(NET); })
-      .then(function (s) { var r; try { r = JSON.parse(s); } catch (e) { throw new Error('通信エラー'); } if (!r.ok) throw new Error(r.error); return r.data; });
+      .then(function (res) { if (!res.ok) throw netErr(NET); return res.text(); }, function () { throw netErr(NET); })
+      .then(function (s) { var r; try { r = JSON.parse(s); } catch (e) { throw netErr(NET); } if (!r.ok) throw new Error(r.error); return r.data; });
   }
   return new Promise(function (resolve, reject) {
     google.script.run
       .withSuccessHandler(function (s) { var r; try { r = JSON.parse(s); } catch (e) { reject(new Error('通信エラー')); return; } r.ok ? resolve(r.data) : reject(new Error(r.error)); })
-      .withFailureHandler(function (e) { reject(new Error((e && e.message) || '通信できませんでした。電波のよい場所でもう一度ためしてね。')); })
+      .withFailureHandler(function (e) { reject(netErr((e && e.message) || NET)); })
       .api(action, JSON.stringify(payload || {}));
   });
 }
@@ -554,6 +556,7 @@ function newToday(sub) {
 }
 function addNewToday(sub) { newToday(sub); prof().newDay.c[sub] = (prof().newDay.c[sub] || 0) + 1; }
 function gain(xp, coins, log) {
+  rollDay();
   var before = levelInfo(S.student.xp).lv;
   if (S.cap) { // 講師は1日のXPに上限がある
     var room = Math.max(0, S.cap - S.todayXp);
@@ -563,7 +566,12 @@ function gain(xp, coins, log) {
   S.student.xp += xp; S.pending.xp += xp;
   var c = coins === undefined ? Math.round(xp / 5) : coins;
   S.student.coins += c; S.pending.coins += c;
-  if (log) S.pending.logs.push(log);
+  if (xp > 0 && !window.YSA_TUTOR) { // 連続日数は、圏外でもその場で数える
+    var d = dayStr(jstDay()), st = S.student;
+    if (st.last !== d) { st.streak = st.last === dayStr(jstDay() - 1) ? (st.streak || 0) + 1 : 1; st.last = d; }
+  }
+  if (log) addLog(log);
+  keepSoon();
   var after = levelInfo(S.student.xp).lv;
   if (after > before) { beep('up'); levelUpFx(after, stageOf(after) > stageOf(before) ? STAGE_NAME[stageOf(after)] : null); }
   checkBadges();
@@ -588,35 +596,88 @@ function levelUpFx(lv, evolved) {
     setTimeout(close, evolved ? 4200 : 3000);
   } catch (e) { toast('レベルアップ！ Lv.' + lv); }
 }
-function markDeck(deck) { S.pending.decks[deck] = true; }
+/* ----- 記録の保存 -----
+   S.pending … まだ送っていない分。S.outbox … 送る形にまとめた分（番号 id つき。サーバーは同じ番号を2回数えない）。
+   どちらも端末に残すので、圏外で閉じても消えない。電波が戻ったら古い順に送る。 */
+function newPending() { return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), day: jstDay(), xp: 0, coins: 0, logs: [], diary: [], decks: {}, dirty: false }; }
+/** 記憶データが変わった印。id つきなら その単語だけを送る */
+function markDeck(deck, id) {
+  rollDay();
+  var D = S.pending.decks;
+  if (!id || window.YSA_TUTOR) D[deck] = true;
+  else if (D[deck] !== true) (D[deck] = D[deck] || {})[id] = 1;
+  keepSoon();
+}
+function addLog(log) { rollDay(); log.t = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16); S.pending.logs.push(log); if (S.pending.logs.length >= 40) seal(); }
+function addDiary(d) { rollDay(); S.pending.diary.push(d); }
+function hasPending() { var P = S.pending; return !!(P.dirty || P.xp || P.coins || P.logs.length || P.diary.length || Object.keys(P.decks).length); }
+function rollDay() { if (S.pending.day !== jstDay()) { if (S.student && hasPending()) seal(); else S.pending.day = jstDay(); } }
+/** S.pending を送る形にする（中身はこの時点の写し） */
+function batch() {
+  var P = S.pending, b = { id: P.id, day: dayStr(P.day), xpDelta: P.xp, coinDelta: P.coins, logs: P.logs, diary: P.diary, cards: {}, profile: prof() };
+  Object.keys(P.decks).forEach(function (d) {
+    if (P.decks[d] === true) { (b.decks = b.decks || {})[d] = S.srs[d]; return; }
+    b.cards[d] = {};
+    Object.keys(P.decks[d]).forEach(function (id) { b.cards[d][id] = S.srs[d][id]; });
+  });
+  if (b.decks) { Object.keys(b.cards).forEach(function (d) { b.decks[d] = b.cards[d]; }); delete b.cards; }
+  return JSON.parse(JSON.stringify(b));
+}
+function seal() { S.outbox.push(batch()); S.pending = newPending(); }
+/** 端末に残す：送っていない記録（生徒ごと）と、圏外で始めるための今の状態 */
+var keepTimer = null;
+function keep() {
+  clearTimeout(keepTimer); keepTimer = null;
+  if (!S.student || !S.token) return;
+  var box = hasPending() ? S.outbox.concat(batch()) : S.outbox;
+  store('out_' + S.student.id, box.length ? JSON.stringify(box) : null);
+  if (!window.YSA_TUTOR) store('state', JSON.stringify({ student: S.student, settings: S.settings, srs: S.srs, my: S.my, assignments: S.assignments, week: S.week, today: S.today }));
+  netBar();
+}
+function keepSoon() { if (!keepTimer) keepTimer = setTimeout(keep, 400); }
+function savedJson(k) { try { return JSON.parse(store(k) || 'null'); } catch (e) { return null; } }
+function offline() { return navigator.onLine === false; }
+/** 圏外のお知らせ（画面の上） */
+function netBar() {
+  var el = document.getElementById('netbar'), show = !window.YSA_TUTOR && S.student && S.token && (offline() || S.offline);
+  if (!show) { if (el) el.remove(); return; }
+  if (!el) { el = h('div', { id: 'netbar', role: 'status' }); document.body.insertBefore(el, document.body.firstChild); }
+  el.textContent = 'オフライン中' + (S.outbox.length || hasPending() ? '：記録はこの端末に保存。電波が戻ったら送ります' : '：単語・計算・多読ができます');
+}
 var saving = null;
 function flush(force) {
-  var P = S.pending;
-  if (!S.token) return Promise.resolve();
-  if (!force && !P.xp && !P.coins && !P.logs.length && !Object.keys(P.decks).length) return Promise.resolve();
-  if (saving) return saving.then(function () { return flush(force); });
-  var decks = {};
-  Object.keys(P.decks).forEach(function (d) { decks[d] = S.srs[d]; });
-  var payload = { token: S.token, xpDelta: P.xp, coinDelta: P.coins, logs: P.logs, decks: decks, profile: prof() };
-  S.pending = { xp: 0, coins: 0, logs: [], decks: {} };
-  store('pending', JSON.stringify(payload));
-  saving = call('save', payload).then(function (r) {
-    store('pending', null);
+  if (!S.token || !S.student) return Promise.resolve();
+  if (force) S.pending.dirty = true;
+  rollDay(); keep();
+  if (saving) return saving.then(function () { return flush(); });
+  if (offline()) return Promise.resolve();
+  if (!S.outbox.length && hasPending()) seal();
+  if (!S.outbox.length) return Promise.resolve();
+  var b = S.outbox[0], more = S.outbox.length > 1 || hasPending(); // more：ほかにもたまっている
+  saving = call('save', Object.assign({ token: S.token }, b)).then(function (r) {
+    saving = null;
+    S.outbox = S.outbox.filter(function (x) { return x.id !== b.id; });
+    S.saveNg = false; S.offline = false;
     S.student.streak = r.student.streak; S.student.last = r.student.last; S.today = r.today;
-    if (S.cap) { S.todayXp = r.todayXp + S.pending.xp; S.student.xp = r.student.xp + S.pending.xp; if (r.todayXp < S.cap) S.capTold = false; }
-    S.week = S.week || {}; S.week.xp = (S.week.xp || 0) + payload.xpDelta; S.week.count = (S.week.count || 0) + payload.logs.reduce(function (a, l) { return a + (Number(l.count) || 0); }, 0);
+    if (S.cap) { var rest = S.outbox.reduce(function (a, x) { return a + x.xpDelta; }, S.pending.xp); S.todayXp = r.todayXp + rest; S.student.xp = r.student.xp + rest; if (r.todayXp < S.cap) S.capTold = false; }
+    S.week = S.week || {}; S.week.xp = (S.week.xp || 0) + b.xpDelta; S.week.count = (S.week.count || 0) + b.logs.reduce(function (a, l) { return a + (Number(l.count) || 0); }, 0);
+    keep();
+    if (more) return flush(); // たまっていた分を続けて送る
+  }, function (e) {
     saving = null;
-  }).catch(function (e) {
-    saving = null;
-    // 失敗したら次回にまとめて送る
-    S.pending.xp += payload.xpDelta; S.pending.coins += payload.coinDelta; S.pending.logs = payload.logs.concat(S.pending.logs);
-    Object.keys(decks).forEach(function (d) { S.pending.decks[d] = true; });
-    toast('保存できませんでした。あとで自動でもう一度送ります。', true);
+    if (e.net) S.offline = true;
+    if (!S.saveNg) toast('まだ送れていません。記録はこの端末に残してあり、あとで自動で送ります。', true);
+    S.saveNg = true;
+    netBar();
   });
   return saving;
 }
+window.addEventListener('online', function () { S.offline = false; netBar(); flush(); });
+/** たまった記録を全部送る。残ったら失敗 */
+function sendAll() { return flush().then(function () { if (S.outbox.length) throw new Error('まだ送れていません。'); }); }
+window.addEventListener('offline', netBar);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
-setInterval(function () { flush(); }, 60000);
+setInterval(function () { flush(S.offline); }, 60000); // 圏外で始めたときは、つながったかどうかもここで確かめる
 
 /* ===== バッジ ===== */
 var BADGES = [
@@ -1106,7 +1167,7 @@ function rate(it, g, ms) {
   var res = FSRS.grade(before, g, S.settings.retention || 0.95, undefined, it.first);
   if (it.first) addNewToday(it.key);
   S.srs[m.deck][it.id] = res.card;
-  markDeck(m.deck);
+  markDeck(m.deck, it.id);
   Q.done++;
   var xp = g === 1 ? 1 : 5 + Math.min(Q.combo, 5);
   if (res.info.graduated) { xp += 5; Q.learned++; }
@@ -1230,8 +1291,8 @@ function runWordTest(items, info) {
     results.forEach(function (r) {
       var c = cardOf(r.x.id);
       if (!c) return;
-      if (!r.ok && c[6] === 1) { S.srs.en[r.x.id] = FSRS.grade(c, 1, ret).card; markDeck('en'); }
-      else if (r.ok && FSRS.isDue(c)) { S.srs.en[r.x.id] = FSRS.grade(c, 3, ret).card; markDeck('en'); }
+      if (!r.ok && c[6] === 1) { S.srs.en[r.x.id] = FSRS.grade(c, 1, ret).card; markDeck('en', r.x.id); }
+      else if (r.ok && FSRS.isDue(c)) { S.srs.en[r.x.id] = FSRS.grade(c, 3, ret).card; markDeck('en', r.x.id); }
     });
     var xp = ok * 3 + (results.length && ok === results.length ? 10 : 0);
     if (results.length) gain(xp, undefined, { module: '単語テスト', detail: DECKS[info.sub].name + ' ' + info.from + '〜' + info.to + '（' + ok + '/' + results.length + '）', count: results.length, correct: ok, xp: xp, minutes: Math.round((Date.now() - t0) / 60000) });
@@ -1261,7 +1322,7 @@ function finishSession() {
   var q = Q; Q = null;
   var acc = q.answered ? Math.round(q.correct / q.answered * 100) : 0;
   var title = q.opt.title || '復習';
-  if (q.answered) S.pending.logs.push({ module: q.opt.subs && q.opt.subs[0] === 'kobun' ? '古文単語' : '英単語', detail: title + '（新しく覚えた ' + q.learned + '語）', count: q.answered, correct: q.correct, xp: q.xp, minutes: Math.round((Date.now() - q.started) / 60000) });
+  if (q.answered) addLog({ module: q.opt.subs && q.opt.subs[0] === 'kobun' ? '古文単語' : '英単語', detail: title + '（新しく覚えた ' + q.learned + '語）', count: q.answered, correct: q.correct, xp: q.xp, minutes: Math.round((Date.now() - q.started) / 60000) });
   flush();
   if (acc >= 80 && q.answered >= 5) { confetti(); beep('up'); }
   var pending = q.later.length, menu = studyMenu(q.opt.subs && q.opt.subs[0]);
@@ -1605,8 +1666,42 @@ function showLogin(msg) {
 
 /* 教材は端末に保存しておき、版が同じなら送ってもらわない（読み込みを速くする） */
 function localCv() { return store('content') ? (store('cv') || '') : ''; }
+/** 前の状態が端末に残っていれば、圏外でも始められる */
+function localStart(token) {
+  var d = window.YSA_TUTOR || !store('content') ? null : savedJson('state');
+  if (!d || !d.student) return false;
+  d.token = token; d.local = true; S.offline = true;
+  start(d); return true;
+}
+/** 圏外でも読めるように、本を全部（版が変わったときだけ）端末に入れておく */
+function keepBooks() {
+  if (window.YSA_TUTOR || offline() || !store('cv')) return;
+  var cv = store('cv');
+  if (store('booksCv') === cv && store('books')) return;
+  call('books', { token: S.token }).then(function (list) {
+    var m = {}; list.forEach(function (b) { m[b.id] = b; });
+    store('booksCv', null); store('books', JSON.stringify(m)); store('booksCv', cv);
+  }).catch(function () { }); // 次に開いたときにもう一度
+}
 function start(d) {
   S.token = d.token || S.token;
+  var box = savedJson('out_' + d.student.id) || [], old = savedJson('pending');
+  if (old) { // 前の版の形で残っていた記録
+    store('pending', null);
+    if (old.token === store('token') || old.token === S.token) { delete old.token; old.id = newPending().id; box.push(old); store('out_' + d.student.id, JSON.stringify(box)); }
+  }
+  S.outbox = box; S.pending = newPending(); S.saveNg = false;
+  if (box.length && !d.local && !d.sent) { // 送っていない記録があれば、先に送ってから最新をもらう
+    var me = savedJson('state');
+    S.student = d.student; S.srs = d.srs || {}; S.settings = d.settings; S.my = d.my; S.assignments = d.assignments; S.week = d.week; S.today = d.today;
+    loading('たまっていた記録を送っています…');
+    sendAll().then(function () { return call('resume', { token: S.token, cv: localCv() }); }).then(function (d2) { d2.token = S.token; d2.sent = true; start(d2); })
+      .catch(function () { // 送れなかった：端末の状態（なければサーバーの状態）で始める
+        if (me && me.student && me.student.id === d.student.id) store('state', JSON.stringify(me));
+        if (!localStart(S.token)) { d.sent = true; start(d); }
+      });
+    return;
+  }
   var content = window.YSA_TUTOR ? tutorContent() : d.content; // 講師用の教材は画面に入っている
   if (window.YSA_TUTOR) { S.cap = d.cap; S.todayXp = d.todayXp || 0; }
   else if (content) { try { store('content', JSON.stringify(content)); store('cv', d.cv || ''); } catch (e) { store('content', null); store('cv', null); } }
@@ -1630,9 +1725,10 @@ function start(d) {
     if (p.teacher.read) { p.readLevel = p.teacher.read; S.readSel = p.teacher.read; }
     p.teacherTs = p.teacher.ts;
   }
-  var old = store('pending');
-  if (old) { try { var o = JSON.parse(old); if (o && o.token) { o.token = S.token; call('save', o).then(function () { store('pending', null); }).catch(function () { }); } } catch (e) { } }
+  if (!d.local) S.offline = false;
+  keep(); netBar();
   showHome();
+  if (!d.local) keepBooks();
 }
 
 /* ===== ホーム ===== */
@@ -1797,7 +1893,7 @@ function showPlacement() {
     var rec = PLACE_RESULT[passed];
     var p = prof();
     p.placed = { day: jstDay(), score: score.slice(), eng: rec[0], read: rec[1] };
-    S.pending.logs.push({ module: 'レベルチェック', detail: '3級' + score[0] + '・準2級' + score[1] + '・準2級+' + score[2] + '・2級' + score[3] + ' → ' + DECKS[rec[0]].name + '／多読Lv.' + rec[1], count: 20, correct: score.reduce(function (a, b) { return a + b; }, 0), xp: 0, minutes: 3 });
+    addLog({ module: 'レベルチェック', detail: '3級' + score[0] + '・準2級' + score[1] + '・準2級+' + score[2] + '・2級' + score[3] + ' → ' + DECKS[rec[0]].name + '／多読Lv.' + rec[1], count: 20, correct: score.reduce(function (a, b) { return a + b; }, 0), xp: 0, minutes: 3 });
     flush(true);
     mount(h('div', { class: 'screen' }, topbar('レベルチェックの結果'),
       h('div', { class: 'card col', style: 'gap:8px' },
@@ -1825,6 +1921,8 @@ function chooseEngLevel() {
 }
 
 function openBook(id) {
+  var saved = store('booksCv') === store('cv') && savedJson('books');
+  if (saved && saved[id]) { readBook(saved[id]); return; }
   loading('本を開いています…');
   call('book', { token: S.token, id: id }).then(function (b) { readBook(b); }).catch(function (e) { toast(e.message, true); showReading(); });
 }
@@ -1915,7 +2013,7 @@ function bookDiary(b, minutes, correct) {
     if (b.level >= lv && (readAtLv >= 2 || (levelBooks.length && readAtLv >= levelBooks.length)) && lv < 15) { p.readLevel = lv + 1; up = true; }
     var xp = 15 + Math.round(b.words / 10) + correct * 5;
     gain(xp, undefined, { module: '多読', detail: b.title + '（Lv.' + b.level + '）', count: b.qs.length, correct: correct, xp: xp, minutes: minutes });
-    call('diary', { token: S.token, type: '多読', id: b.id, title: b.title, words: b.words, minutes: minutes, rating: rating, comment: memo.value }).catch(function () { });
+    addDiary({ type: '多読', id: b.id, title: b.title, words: b.words, minutes: minutes, rating: rating, comment: memo.value });
     flush();
     confetti();
     if (up) setTimeout(function () { toast('多読レベルアップ！ Lv.' + p.readLevel); }, 600);
@@ -1998,6 +2096,7 @@ function ccTrack(cc, id) {
   return { languageCode: cc };
 }
 function openVideo(v) {
+  if (offline()) { toast('動画は電波のある所で見てね', true); return; }
   var id = ytId(v.url);
   var cc = store('cc'); cc = cc === 'off' || cc === 'ja' ? cc : 'en';
   var onscreen = !!(VIDEO_TEXT[id] && VIDEO_TEXT[id].onscreen);
@@ -2087,7 +2186,7 @@ function videoDone(v, t0) {
     if (p.watched.indexOf(v.id) < 0) p.watched.push(v.id);
     var xp = min * 6 + 5;
     gain(xp, undefined, { module: '多聴', detail: v.title, count: 1, correct: level >= 3 ? 1 : 0, xp: xp, minutes: min });
-    call('diary', { token: S.token, type: '多聴', id: v.id, title: v.title, words: 0, minutes: min, rating: level + 1, comment: memo.value }).catch(function () { });
+    addDiary({ type: '多聴', id: v.id, title: v.title, words: 0, minutes: min, rating: level + 1, comment: memo.value });
     flush();
     toast('+' + xp + ' XP（' + min + '分）');
     showListening();
@@ -2367,9 +2466,9 @@ function showMypage() {
     h('button', { class: 'btn white', onclick: function () { S.sound = !S.sound; store('sound', S.sound ? 'on' : 'off'); toast(S.sound ? '効果音オン' : '効果音オフ'); } }, '効果音のオン／オフ'),
     h('button', { class: 'btn white', onclick: showPassword }, 'パスワードを変える'),
     h('button', { class: 'btn white', onclick: function () {
-      ask('ログアウトしますか？', 'ログアウト').then(function (ok) {
+      flush().then(function () { return ask(S.outbox.length || hasPending() ? 'まだ送っていない記録があります。電波のよい場所で、もう一度この端末でログインすると送られます。ログアウトしますか？' : 'ログアウトしますか？', 'ログアウト'); }).then(function (ok) {
         if (!ok) return;
-        flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { store('token', null); S.token = null; showLogin(); });
+        flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { keep(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(); });
       });
     } }, 'ログアウト')), nav('me'));
 }
@@ -2797,16 +2896,30 @@ function adMyWords(s) {
 }
 /* ===== 起動 ===== */
 (function boot() {
+  // 圏外でも開けるようにする（GitHub Pages の生徒用の画面だけ）
+  if (window.YSA_API && !window.YSA_TUTOR && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () { });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
+  }
   var t = store('token');
   var adm = store('admin');
   if (adm) { S.admin = adm; adminHome('students'); return; }
   if (!t) { showLogin(); return; }
-  loading('ログインしています…');
   S.token = t;
-  call('resume', { token: t, cv: localCv() }).then(function (d) { d.token = t; start(d); })
+  if (offline() && localStart(t)) return;
+  loading('ログインしています…');
+  var gone = false; // 待たずにオフラインで始めたら、あとから届いた返事は使わない
+  var slow = setTimeout(function () { // 電波が弱くて待たされるとき
+    if (window.YSA_TUTOR || !store('content') || !store('state')) return;
+    app.querySelector('.screen').appendChild(h('button', { class: 'btn white', onclick: function () { gone = localStart(t); } }, '待たずにオフラインで始める'));
+  }, 6000);
+  call('resume', { token: t, cv: localCv() }).then(function (d) { clearTimeout(slow); if (gone) return; d.token = t; start(d); })
     .catch(function (e) {
+      clearTimeout(slow);
+      if (gone) return;
       // 電波が悪いだけのときはログイン状態を消さない
       if (/ログイン|期限|使えません/.test(e.message)) { store('token', null); S.token = null; }
+      else if (localStart(t)) return;
       showLogin(e.message);
     });
 })();
