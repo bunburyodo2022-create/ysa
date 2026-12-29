@@ -1,5 +1,5 @@
 /* 圏外でもサイトを開けるようにする係（Service Worker）。生徒用の画面だけを受けもつ。
-   画面：まず通信で新しいものを取り、だめか遅いとき（4秒）は端末に残した前回の画面を出す。
+   画面：まず通信で新しいものを取り、だめか遅いとき（1.5秒）は端末に残した前回の画面を出す。
    文字（Googleフォント）：一度取ったら端末のものを使う。
    データのやりとり（Apps Script）と講師用サイト（doctor/）には関わらない。 */
 var CACHE = 'ysa-1';
@@ -22,7 +22,7 @@ self.addEventListener('fetch', function (e) {
         var copy = r.clone();
         return caches.open(CACHE).then(function (c) { return c.put('./', copy); }).catch(function () { }).then(function () { return r; });
       });
-      var slow = new Promise(function (res) { setTimeout(res, 4000); });
+      var slow = new Promise(function (res) { setTimeout(res, 1500); });
       return Promise.race([net, slow]).catch(function () { }).then(function (r) {
         return r || caches.match('./').then(function (c) { return c || net; });
       });

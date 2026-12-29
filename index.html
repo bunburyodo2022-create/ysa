@@ -633,7 +633,8 @@ function keep() {
   if (!S.student || !S.token) return;
   var box = hasPending() ? S.outbox.concat(batch()) : S.outbox;
   store('out_' + S.student.id, box.length ? JSON.stringify(box) : null);
-  if (!window.YSA_TUTOR) store('state', JSON.stringify({ student: S.student, settings: S.settings, srs: S.srs, my: S.my, assignments: S.assignments, week: S.week, today: S.today }));
+  // tk：だれのログインの状態か。書けなかったときは、古い状態で始めないように消す
+  if (!window.YSA_TUTOR && store('state', JSON.stringify({ tk: S.token, student: S.student, settings: S.settings, srs: S.srs, my: S.my, assignments: S.assignments, week: S.week, today: S.today })) === null) store('state', null);
   netBar();
 }
 function keepSoon() { if (!keepTimer) keepTimer = setTimeout(keep, 400); }
@@ -1680,12 +1681,35 @@ function showLogin(msg) {
 
 /* 教材は端末に保存しておき、版が同じなら送ってもらわない（読み込みを速くする） */
 function localCv() { return store('content') ? (store('cv') || '') : ''; }
-/** 前の状態が端末に残っていれば、圏外でも始められる */
-function localStart(token) {
+/** 前の状態が端末に残っていれば、通信を待たずに始められる。online：つながる見こみがあるとき（ホームを出してから refresh で最新にする） */
+function localStart(token, online) {
   var d = window.YSA_TUTOR || !store('content') ? null : savedJson('state');
-  if (!d || !d.student) return false;
-  d.token = token; d.local = true; S.offline = true;
+  if (!d || !d.student || (d.tk ? d.tk !== token : online)) return false; // 別の人の状態では始めない
+  d.token = token; d.local = true; S.offline = !online; S.stale = true;
   start(d); return true;
+}
+/** 端末の状態で始めたあと、裏で記録を送って最新の状態をもらう。
+    待っている間に学習したり別の画面へ移ったりしたら入れかえず、次にホームへ来たときにやり直す（showHome から呼ぶ） */
+var fresh = null;
+function refresh() {
+  if (fresh || !S.stale || !S.token || offline()) return;
+  var tok = S.token, mark;
+  function clean() { return !saving && !S.outbox.length && !hasPending(); }
+  fresh = flush().then(function () {
+    if (!clean()) return;
+    mark = S.pending.id; // 学習すると変わる
+    return call('resume', { token: tok, cv: localCv() }).then(function (d) {
+      if (S.token !== tok) return;
+      S.offline = false; netBar();
+      if (netOff() || !clean() || S.pending.id !== mark || !S.home || !S.home.isConnected) return;
+      var y = window.scrollY;
+      d.token = tok; start(d); window.scrollTo(0, y);
+    });
+  }).catch(function (e) {
+    if (S.token !== tok) return;
+    if (/ログイン|期限|使えません/.test(e.message)) { keep(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(e.message); }
+    else if (e.net) { S.offline = true; netBar(); }
+  }).then(function () { fresh = null; });
 }
 /** 圏外でも読めるように、本を全部（版が変わったときだけ）端末に入れておく */
 function keepBooks() {
@@ -1711,7 +1735,7 @@ function start(d) {
     loading('たまっていた記録を送っています…');
     sendAll().then(function () { return call('resume', { token: S.token, cv: localCv() }); }).then(function (d2) { d2.token = S.token; d2.sent = true; start(d2); })
       .catch(function () { // 送れなかった：端末の状態（なければサーバーの状態）で始める
-        if (me && me.student && me.student.id === d.student.id) store('state', JSON.stringify(me));
+        if (me && me.student && me.student.id === d.student.id) { me.tk = S.token; store('state', JSON.stringify(me)); }
         if (!localStart(S.token)) { d.sent = true; start(d); }
       });
     return;
@@ -1739,7 +1763,7 @@ function start(d) {
     if (p.teacher.read) { p.readLevel = p.teacher.read; S.readSel = p.teacher.read; }
     p.teacherTs = p.teacher.ts;
   }
-  if (!d.local) S.offline = false;
+  if (!d.local) S.offline = S.stale = false;
   keep(); netBar();
   showHome();
   if (!d.local) keepBooks();
@@ -1816,6 +1840,8 @@ function showHome() {
       icon('rank'),
       h('div', { class: 'grow' }, h('b', null, '今週の学習'), h('div', { class: 'sub small' }, (S.week.days || 0) + '日・' + fmt(S.week.xp) + ' XP・' + fmt(S.week.count) + '問')),
       h('button', { class: 'btn small blue', onclick: showRanking }, '順位を見る'))), nav('home'));
+  S.home = app.firstChild;
+  refresh();
 }
 
 /* ===== 多読 ===== */
@@ -2931,17 +2957,11 @@ function adMyWords(s) {
   if (!t) { showLogin(); return; }
   S.token = t;
   if (offline() && localStart(t)) return;
+  if (!offline() && localStart(t, true)) return; // 前の状態ですぐ始めて、最新のデータは裏でもらう
   if (netOff()) setNet(true); // 端末の保存が消えていて始められないときは、電波を使う
   loading('ログインしています…');
-  var gone = false; // 待たずにオフラインで始めたら、あとから届いた返事は使わない
-  var slow = setTimeout(function () { // 電波が弱くて待たされるとき
-    if (window.YSA_TUTOR || !store('content') || !store('state')) return;
-    app.querySelector('.screen').appendChild(h('button', { class: 'btn white', onclick: function () { gone = localStart(t); } }, '待たずにオフラインで始める'));
-  }, 6000);
-  call('resume', { token: t, cv: localCv() }).then(function (d) { clearTimeout(slow); if (gone) return; d.token = t; start(d); })
+  call('resume', { token: t, cv: localCv() }).then(function (d) { d.token = t; start(d); })
     .catch(function (e) {
-      clearTimeout(slow);
-      if (gone) return;
       // 電波が悪いだけのときはログイン状態を消さない
       if (/ログイン|期限|使えません/.test(e.message)) { store('token', null); S.token = null; }
       else if (localStart(t)) return;
