@@ -152,6 +152,7 @@ table.t tr.click:hover td{background:#FFF3DD}
 @keyframes lvglow{to{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.lvrays,.lvhop,.lvtitle,.lvcard,.qtimer.hurry b{animation:none}}
 #netbar{position:sticky;top:0;z-index:40;background:var(--ink);color:#fff;font-size:13px;font-weight:700;text-align:center;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top))}
+#netbar button{width:100%;background:none;border:none;color:inherit;font:inherit;padding:4px}
 </style>
 </head>
 <body>
@@ -226,6 +227,7 @@ function loading(msg) { mount(h('div', { class: 'screen' }, h('div', { class: 's
 function call(action, payload) {
   var NET = '通信できませんでした。電波のよい場所でもう一度ためしてね。';
   function netErr(m) { var e = new Error(m); e.net = true; return e; } // 電波・サーバーに届かないエラーの印
+  if (netOff() && S.student) return Promise.reject(netErr('いまは「電波を使わない」モードです。マイページで「使う」にすると見られます。'));
   if (window.YSA_API && !(window.google && google.script && google.script.run)) {
     // 外部に置いた画面：Apps Script の doPost に送る（Googleのログイン情報は送らない）
     var body = JSON.stringify({ action: action, payload: JSON.stringify(payload || {}) });
@@ -636,12 +638,24 @@ function keep() {
 }
 function keepSoon() { if (!keepTimer) keepTimer = setTimeout(keep, 400); }
 function savedJson(k) { try { return JSON.parse(store(k) || 'null'); } catch (e) { return null; } }
-function offline() { return navigator.onLine === false; }
+function netOff() { return !window.YSA_TUTOR && store('net') === 'off'; } // 自分で「電波を使わない」にしている
+function offline() { return navigator.onLine === false || netOff(); }
+/** 電波を使う／使わない の切りかえ。画面を開くときの通信も止めるため、sw.js にも印（__off）で伝える */
+function setNet(on) {
+  if (!on) flush(); // たまっている分は、切る前に送りはじめる
+  store('net', on ? null : 'off'); keep();
+  var flag = window.caches ? caches.open('ysa-1').then(function (c) { return on ? c.delete('./__off') : c.put('./__off', new Response('1')); }).catch(function () { }) : Promise.resolve();
+  if (on) S.offline = false;
+  return flag;
+}
+/** 使うモードにもどす：開き直して、たまった記録を送り、最新の課題などをもらう */
+function netOn() { return ask('電波を使うモードにもどしますか？ たまった記録を送って、ホームにもどります。', 'もどす').then(function (ok) { if (ok) setNet(true).then(function () { location.reload(); }); }); }
 /** 圏外のお知らせ（画面の上） */
 function netBar() {
   var el = document.getElementById('netbar'), show = !window.YSA_TUTOR && S.student && S.token && (offline() || S.offline);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = h('div', { id: 'netbar', role: 'status' }); document.body.insertBefore(el, document.body.firstChild); }
+  if (netOff()) { el.textContent = ''; add(el, h('button', { onclick: netOn }, '電波を使わないモード中　', h('u', null, 'もどす'))); return; }
   el.textContent = 'オフライン中' + (S.outbox.length || hasPending() ? '：記録はこの端末に保存。電波が戻ったら送ります' : '：単語・計算・多読ができます');
 }
 var saving = null;
@@ -2081,7 +2095,7 @@ function showListening() {
         h('div', { class: 'list' }, g.list.map(function (v) {
           var id = ytId(v.url);
           return h('button', { class: 'item', onclick: function () { openVideo(v); } },
-            id ? h('img', { src: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg', alt: '', style: 'width:96px;height:54px;object-fit:cover;border-radius:8px;border:2px solid var(--ink);flex-shrink:0' }) : null,
+            id && !offline() ? h('img', { src: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg', alt: '', style: 'width:96px;height:54px;object-fit:cover;border-radius:8px;border:2px solid var(--ink);flex-shrink:0' }) : null,
             h('div', { class: 'grow' }, h('b', { style: 'font-size:15px;line-height:1.3;display:block' }, v.title), h('div', { class: 'sub small' }, v.min + '分' + (v.note ? '・' + v.note : '') + (VIDEO_JA[id] ? '・日本語字幕あり' : ''))),
             done.indexOf(v.id) >= 0 ? h('span', { class: 'chip', style: 'background:var(--green)' }, '済') : null);
         }))];
@@ -2462,10 +2476,20 @@ function showMypage() {
       return h('span', { class: 'chip', style: have ? 'background:var(--gold)' : 'background:#EEE7D8;color:#6B6890;border-style:dashed' }, b[1]);
     })),
     h('button', { class: 'btn white', onclick: showDiary }, '読書・視聴日記'),
+    h('div', { class: 'card flat col', style: 'gap:8px' }, h('b', null, '電波（通信）'),
+      h('div', { class: 'tabs', id: 'nettabs' },
+        h('button', { class: netOff() ? '' : 'on', onclick: function () { if (netOff()) netOn(); } }, '使う'),
+        h('button', { class: netOff() ? 'on' : '', onclick: function () {
+          if (netOff()) return;
+          setNet(false); showMypage();
+          toast(store('books') ? '電波を使わないモードにしました' : '本はまだ端末に入っていないので、多読は読めません', !store('books'));
+        } }, '使わない')),
+      h('div', { class: 'sub small' }, '「使わない」でも、単語・古文・計算・多読ができます。記録はこの端末にたまり、「使う」にもどすと送られます。')),
     h('button', { class: 'btn white', onclick: showVoiceSettings }, '読み上げの声・速さ'),
     h('button', { class: 'btn white', onclick: function () { S.sound = !S.sound; store('sound', S.sound ? 'on' : 'off'); toast(S.sound ? '効果音オン' : '効果音オフ'); } }, '効果音のオン／オフ'),
     h('button', { class: 'btn white', onclick: showPassword }, 'パスワードを変える'),
     h('button', { class: 'btn white', onclick: function () {
+      if (netOff()) { toast('先に「電波（通信）」を「使う」にもどしてね', true); return; }
       flush().then(function () { return ask(S.outbox.length || hasPending() ? 'まだ送っていない記録があります。電波のよい場所で、もう一度この端末でログインすると送られます。ログアウトしますか？' : 'ログアウトしますか？', 'ログアウト'); }).then(function (ok) {
         if (!ok) return;
         flush().then(function () { return call('logout', { token: S.token }); }).catch(function () { }).then(function () { keep(); store('token', null); store('state', null); S.token = null; netBar(); showLogin(); });
@@ -2897,7 +2921,7 @@ function adMyWords(s) {
 /* ===== 起動 ===== */
 (function boot() {
   // 圏外でも開けるようにする（GitHub Pages の生徒用の画面だけ）
-  if (window.YSA_API && !window.YSA_TUTOR && 'serviceWorker' in navigator) {
+  if (window.YSA_API && !window.YSA_TUTOR && !netOff() && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
   }
@@ -2907,6 +2931,7 @@ function adMyWords(s) {
   if (!t) { showLogin(); return; }
   S.token = t;
   if (offline() && localStart(t)) return;
+  if (netOff()) setNet(true); // 端末の保存が消えていて始められないときは、電波を使う
   loading('ログインしています…');
   var gone = false; // 待たずにオフラインで始めたら、あとから届いた返事は使わない
   var slow = setTimeout(function () { // 電波が弱くて待たされるとき

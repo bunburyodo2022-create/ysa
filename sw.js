@@ -16,16 +16,19 @@ self.addEventListener('fetch', function (e) {
   var req = e.request, u = new URL(req.url), home = new URL('./', self.location).pathname;
   if (req.method !== 'GET') return;
   if (req.mode === 'navigate' && u.origin === self.location.origin && (u.pathname === home || u.pathname === home + 'index.html')) {
-    var net = fetch(req).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      var copy = r.clone();
-      return caches.open(CACHE).then(function (c) { return c.put('./', copy); }).catch(function () { }).then(function () { return r; });
-    });
-    e.waitUntil(net.catch(function () { }));
-    var slow = new Promise(function (res) { setTimeout(res, 4000); });
-    e.respondWith(Promise.race([net, slow]).catch(function () { }).then(function (r) {
-      return r || caches.match('./').then(function (c) { return c || net; });
-    }));
+    var load = function () {
+      var net = fetch(req).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var copy = r.clone();
+        return caches.open(CACHE).then(function (c) { return c.put('./', copy); }).catch(function () { }).then(function () { return r; });
+      });
+      var slow = new Promise(function (res) { setTimeout(res, 4000); });
+      return Promise.race([net, slow]).catch(function () { }).then(function (r) {
+        return r || caches.match('./').then(function (c) { return c || net; });
+      });
+    };
+    // 「電波を使わない」モード（画面の setNet が __off の印を置く）なら、通信せずに端末の画面を出す
+    e.respondWith(caches.match('./__off').then(function (off) { return off && caches.match('./'); }).then(function (r) { return r || load(); }));
   } else if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(function (hit) {
       return hit || fetch(req).then(function (r) {
